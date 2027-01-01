@@ -1,0 +1,3070 @@
+<!DOCTYPE html>
+<html lang="ja" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="description" content="太陽光・蓄電池の実質利回り計算、卒FIT後の回収年数、パワコン交換費用や維持管理費（O&amp;M）を含めた相見積もり比較が無料でできるWebツール。Solar battery real ROI calculator with inverter replacement, net metering vs self consumption ROI, and residential battery storage cash flow." />
+  <title>太陽光・蓄電池 実質利回り＆維持費回収ログ v2 | Solar &amp; Battery Real ROI Log v2</title>
+  <!-- Google AdSense Production Script -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8713063737815422" crossorigin="anonymous"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #0f766e;
+      --primary-hover: #115e59;
+      --primary-light: #ccfbf1;
+      --accent: #d97706;
+      --accent-light: #fef3c7;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --success: #15803d;
+      --success-light: #dcfce7;
+      --radius: 12px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans JP", "Noto Sans SC", "Noto Sans KR", sans-serif;
+      line-height: 1.55;
+      overflow-x: hidden;
+      direction: ltr;
+    }
+    body.present-mode .hide-in-present { display: none !important; }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 10px 14px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .header-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-box { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.18);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .brand-title {
+      font-size: 15px; font-weight: 700; line-height: 1.25;
+      word-break: break-word;
+    }
+    .header-actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    }
+    .lang-select {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-hdr {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-hdr.active {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #f59e0b;
+    }
+
+    /* Main Container */
+    .main-wrap {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* AdSense Containers (CLS-safe, no fixed height, no placeholder text) */
+    .ad-slot-wrap {
+      width: 100%;
+      max-width: 100%;
+      margin: 10px auto;
+      text-align: center;
+      overflow: hidden;
+    }
+    .ad-slot-wrap ins.adsbygoogle {
+      display: block;
+      width: 100%;
+    }
+
+    /* Navigation Tabs */
+    .tab-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 10px 6px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Responsive Grid */
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 840px) {
+      .calc-grid { grid-template-columns: 1.05fr 0.95fr; align-items: start; }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+      max-width: 100%;
+    }
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-primary { background: var(--primary); color: #ffffff; }
+    .btn-accent { background: var(--accent); color: #ffffff; }
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger-light); color: var(--danger); border: 1px solid #fecaca; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-block { width: 100%; }
+
+    /* Form Controls (16px+ prevents iPhone Safari auto-zoom) */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    @media (min-width: 520px) {
+      .form-grid.two-col { grid-template-columns: 1fr 1fr; }
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .field label { font-size: 12px; font-weight: 700; color: var(--text); }
+    .field-hint { font-size: 11px; color: var(--text-muted); line-height: 1.35; }
+    .input-wrap { display: flex; align-items: center; gap: 6px; }
+    input[type="text"], input[type="number"], input[type="month"], select, textarea {
+      width: 100%;
+      max-width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 16px;
+      color: var(--text);
+      background: #ffffff;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--primary);
+      border-color: var(--primary);
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+      margin-top: 4px;
+      cursor: pointer;
+      line-height: 1.35;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
+      flex-shrink: 0;
+      accent-color: var(--primary);
+    }
+    .unit-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    /* Details Accordion */
+    details.adv-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      margin-top: 12px;
+      overflow: hidden;
+    }
+    details.adv-box summary {
+      padding: 11px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    details.adv-box summary::-webkit-details-marker { display: none; }
+    details.adv-box[open] summary { border-bottom: 1px solid var(--border); }
+    .adv-body { padding: 12px; }
+    .sub-sec-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      margin: 12px 0 6px;
+      padding-left: 6px;
+      border-left: 3px solid var(--primary);
+    }
+    .sub-sec-title:first-child { margin-top: 0; }
+
+    /* Equipment Replacement Rows */
+    .equip-row {
+      display: grid;
+      grid-template-columns: 1.3fr 0.8fr 1fr auto;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    @media (max-width: 480px) {
+      .equip-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* KPI Result Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi-box {
+      background: var(--surface-alt);
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .kpi-box.highlight {
+      background: var(--primary-light);
+      border-color: #99f6e4;
+    }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+    .kpi-val { font-size: 18px; font-weight: 800; color: var(--text); margin-top: 2px; word-break: break-all; }
+    .kpi-box.highlight .kpi-val { color: var(--primary-hover); }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* SVG Chart */
+    .chart-box {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      justify-content: center;
+    }
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Disclaimer Inline */
+    .disclaimer-inline {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      margin-top: 10px;
+    }
+
+    /* Tables */
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 500px;
+    }
+    th, td {
+      border-bottom: 1px solid #e2e8f0;
+      padding: 7px 6px;
+      text-align: left;
+    }
+    th { background: var(--surface-alt); font-weight: 700; color: var(--text-muted); }
+    .annual-row-extra { display: none; }
+    .annual-row-equip { background: #fef2f2; }
+
+    /* Progress Bar */
+    .prog-track {
+      width: 100%;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .prog-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.25s;
+    }
+
+    /* SEO Article & FAQ */
+    .seo-article {
+      background: var(--surface);
+      border: 1px solid #e2e8f0;
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      box-shadow: var(--shadow);
+      margin-top: 14px;
+      margin-bottom: 14px;
+    }
+    .seo-article h2 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary-hover);
+      margin: 16px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 2px solid var(--primary-light);
+    }
+    .seo-article h2:first-child { margin-top: 0; }
+    .seo-article h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 12px 0 4px;
+    }
+    .seo-article p, .seo-article li {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.65;
+      margin-bottom: 8px;
+    }
+    .seo-article ul { padding-left: 20px; margin-bottom: 10px; }
+    .faq-item {
+      border-top: 1px solid #e2e8f0;
+      padding: 10px 0;
+    }
+    .faq-q { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+    .faq-a { font-size: 12.5px; color: var(--text-muted); line-height: 1.6; }
+
+    /* Footer */
+    .app-footer {
+      margin-top: 18px;
+      padding: 14px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid #e2e8f0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+    .footer-links a, .footer-links button {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    /* Modals & Toast */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 520px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+    }
+    .modal-title { font-size: 17px; font-weight: 800; margin-bottom: 10px; color: var(--text); }
+    .modal-body { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+
+    .toast {
+      position: fixed;
+      top: 66px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; }
+    .action-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    /* Print Styles: A4 Portrait, auto-expand annual schedule, hide ads & UI controls */
+    @media print {
+      @page { size: A4 portrait; margin: 10mm; }
+      body { background: #ffffff !important; color: #000000 !important; font-size: 11px !important; }
+      .app-header, .tab-bar, .ad-slot-wrap, .action-row, .hide-in-present, .seo-article, .app-footer, #toast, .modal-backdrop, .no-print {
+        display: none !important;
+      }
+      .main-wrap { padding: 0 !important; max-width: 100% !important; }
+      .calc-grid { display: block !important; }
+      .card { box-shadow: none !important; border: 1px solid #94a3b8 !important; padding: 8px !important; margin-bottom: 8px !important; break-inside: avoid; }
+      .tab-panel { display: none !important; }
+      #panel-sim { display: block !important; }
+      #annualTableBox { display: block !important; border: 1px solid #94a3b8 !important; }
+      #annualTableBox > summary { display: none !important; }
+      #annualTableBox .adv-body { padding: 4px !important; }
+      .annual-row-extra { display: table-row !important; }
+      table { min-width: 100% !important; font-size: 9.5px !important; }
+      th, td { padding: 3px 4px !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <div class="brand-icon" aria-hidden="true">☀️</div>
+        <h1 class="brand-title" data-i18n="appTitle">太陽光・蓄電池 実質利回り＆維持費回収ログ v2</h1>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="btnPresentMode" class="btn-hdr" data-i18n="btnPresent">商談提案モード</button>
+        <button type="button" id="btnShareTop" class="btn-hdr hide-in-present" data-i18n="btnShare">知人に紹介</button>
+        <select id="langSelect" class="lang-select" aria-label="Language">
+          <option value="auto">AUTO</option>
+          <option value="ja">日本語</option>
+          <option value="en">English</option>
+          <option value="zh">简体中文</option>
+          <option value="ko">한국어</option>
+          <option value="es">Español</option>
+          <option value="pt">Português</option>
+          <option value="fr">Français</option>
+          <option value="de">Deutsch</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <!-- AdSense Slot 1: Top -->
+    <div class="ad-slot-wrap hide-in-present no-print">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-8713063737815422"
+           data-ad-slot="6346072913"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="tab-bar hide-in-present no-print" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="sim" data-i18n="tabSim">ROI試算・グラフ</button>
+      <button type="button" class="tab-btn" data-tab="compare" data-i18n="tabCompare">案件比較・出力</button>
+      <button type="button" class="tab-btn" data-tab="log" data-i18n="tabLog">運用回収ログ</button>
+    </nav>
+
+    <!-- TAB 1: Simulator -->
+    <section id="panel-sim" class="tab-panel active">
+      <div class="calc-grid">
+        <!-- Input Column -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="secBasicTitle">基本設定（クイック試算）</h2>
+            <button type="button" id="btnLoadSample" class="btn btn-accent btn-sm hide-in-present no-print" data-i18n="btnSample">サンプル値を試す</button>
+          </div>
+
+          <div class="form-grid two-col">
+            <div class="field">
+              <label for="planName" data-i18n="lblPlanName">案件・プラン名</label>
+              <input type="text" id="planName" placeholder="Plan A" />
+            </div>
+            <div class="field">
+              <label for="currencySymbol" data-i18n="lblCurrency">通貨記号 / 単位</label>
+              <input type="text" id="currencySymbol" value="¥" maxlength="6" />
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:10px;">
+            <div class="field">
+              <label for="initialCost" data-i18n="lblInitialCost">初期導入費用（総額）</label>
+              <input type="number" id="initialCost" inputmode="decimal" min="0" step="any" value="2200000" />
+              <span class="field-hint" data-i18n="hintInitialCost">例: 2200000 (または 22000)</span>
+            </div>
+            <div class="field">
+              <label for="subsidy" data-i18n="lblSubsidy">補助金差し引き額 / 還付額</label>
+              <input type="number" id="subsidy" inputmode="decimal" min="0" step="any" value="400000" />
+              <label class="checkbox-label">
+                <input type="checkbox" id="subsidyYear1" />
+                <span data-i18n="lblSubsidyYear1">1年目に入金・還付（後払い/税額控除）として計算する</span>
+              </label>
+              <span class="field-hint" data-i18n="hintSubsidy">国・自治体補助金、ITC税額控除等</span>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:10px;">
+            <div class="field">
+              <label for="capacityKw" data-i18n="lblCapacity">システム容量 (kW)</label>
+              <input type="number" id="capacityKw" inputmode="decimal" min="0.1" step="any" value="5.5" />
+            </div>
+            <div class="field">
+              <label for="annualGen" data-i18n="lblAnnualGen">初年度年間発電量 (kWh)</label>
+              <input type="number" id="annualGen" inputmode="decimal" min="0" step="any" value="6000" />
+              <span class="field-hint" data-i18n="hintAnnualGen">目安: 1kWあたり約1,000〜1,200kWh</span>
+            </div>
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:10px;">
+            <div class="field">
+              <label for="fitPrice1" data-i18n="lblFit1">売電単価（初期・FIT期間）</label>
+              <input type="number" id="fitPrice1" inputmode="decimal" min="0" step="any" value="16" />
+              <span class="field-hint" data-i18n="hintFit1">1kWhあたりの売電価格</span>
+            </div>
+            <div class="field">
+              <label for="gridPrice" data-i18n="lblGridPrice">買電単価（電気代削減単価）</label>
+              <input type="number" id="gridPrice" inputmode="decimal" min="0" step="any" value="32" />
+              <span class="field-hint" data-i18n="hintGridPrice">自家消費1kWhあたりの節約額</span>
+            </div>
+          </div>
+
+          <!-- Linked Slider: Self Consumption Rate -->
+          <div class="field" style="margin-top:10px;">
+            <label for="selfRate1" data-i18n="lblSelfRate1">自家消費率（初期期間 %）</label>
+            <div class="input-wrap">
+              <input type="number" id="selfRate1" inputmode="decimal" min="0" max="100" step="any" value="35" />
+              <span class="unit-tag">%</span>
+            </div>
+            <input type="range" id="selfRate1Range" min="0" max="100" step="1" value="35" aria-label="Self Consumption Slider" />
+          </div>
+
+          <!-- Linked Slider: Simulation Years -->
+          <div class="field" style="margin-top:10px;">
+            <label for="simYears" data-i18n="lblSimYears">シミュレーション期間（1〜35年）</label>
+            <div class="input-wrap">
+              <input type="number" id="simYears" inputmode="decimal" min="1" max="35" step="1" value="20" />
+              <span class="unit-tag" data-i18n="unitYear">年</span>
+            </div>
+            <input type="range" id="simYearsRange" min="1" max="35" step="1" value="20" aria-label="Simulation Years Slider" />
+          </div>
+
+          <!-- Accordion: Advanced Settings -->
+          <details class="adv-box hide-in-present no-print">
+            <summary>
+              <span data-i18n="secAdvTitle">詳細設定（劣化・維持費・ローン・卒FIT・機器交換）</span>
+              <span>▼</span>
+            </summary>
+            <div class="adv-body">
+              <div class="sub-sec-title" data-i18n="subOmDeg">維持管理費・パネル劣化・電気代上昇</div>
+              <div class="form-grid two-col">
+                <div class="field">
+                  <label for="annualOm" data-i18n="lblAnnualOm">年間維持管理費 (O&amp;M・保険)</label>
+                  <input type="number" id="annualOm" inputmode="decimal" min="0" step="any" value="15000" />
+                </div>
+                <div class="field">
+                  <label for="degradationRate" data-i18n="lblDegradation">パネル年間劣化率 (%)</label>
+                  <input type="number" id="degradationRate" inputmode="decimal" min="0" max="10" step="any" value="0.5" />
+                  <span class="field-hint" data-i18n="hintDegradation">一般的目安: 0.5%/年</span>
+                </div>
+                <div class="field">
+                  <label for="elecInflation" data-i18n="lblInflation">電気代年間上昇率 (%)</label>
+                  <input type="number" id="elecInflation" inputmode="decimal" min="-10" max="20" step="any" value="2.0" />
+                </div>
+                <div class="field">
+                  <label for="annualTaxAdj" data-i18n="lblTaxAdj">年間税務メリット・停電バックアップ任意補正</label>
+                  <input type="number" id="annualTaxAdj" inputmode="decimal" step="any" value="0" />
+                  <span class="field-hint" data-i18n="hintTaxAdj">償却益・固定資産税・停電安心価値等の±調整</span>
+                </div>
+              </div>
+
+              <div class="sub-sec-title" data-i18n="subPostFit">2段階単価（卒FIT・契約切替対応）</div>
+              <div class="form-grid two-col">
+                <div class="field">
+                  <label for="switchYear" data-i18n="lblSwitchYear">単価切替年数（例: 10年目まで初期）</label>
+                  <input type="number" id="switchYear" inputmode="decimal" min="1" max="35" step="1" value="10" />
+                </div>
+                <div class="field">
+                  <label for="fitPrice2" data-i18n="lblFit2">切替後の売電単価（卒FIT後）</label>
+                  <input type="number" id="fitPrice2" inputmode="decimal" min="0" step="any" value="8" />
+                </div>
+                <div class="field">
+                  <label for="selfRate2" data-i18n="lblSelfRate2">切替後の自家消費率 (%)</label>
+                  <input type="number" id="selfRate2" inputmode="decimal" min="0" max="100" step="any" value="50" />
+                </div>
+              </div>
+
+              <div class="sub-sec-title" data-i18n="subLoan">ソーラーローン設定（任意）</div>
+              <div class="form-grid two-col">
+                <div class="field">
+                  <label for="loanAmount" data-i18n="lblLoanAmount">ローン借入額</label>
+                  <input type="number" id="loanAmount" inputmode="decimal" min="0" step="any" value="0" />
+                </div>
+                <div class="field">
+                  <label for="loanRate" data-i18n="lblLoanRate">ローン年利 (%)</label>
+                  <input type="number" id="loanRate" inputmode="decimal" min="0" max="25" step="any" value="2.0" />
+                </div>
+                <div class="field">
+                  <label for="loanYears" data-i18n="lblLoanYears">返済年数 (年)</label>
+                  <input type="number" id="loanYears" inputmode="decimal" min="0" max="35" step="1" value="15" />
+                </div>
+              </div>
+
+              <div class="sub-sec-title" data-i18n="subEquip">機器交換スケジュール（パワコン・蓄電池等）</div>
+              <div id="equipList"></div>
+              <button type="button" id="btnAddEquip" class="btn btn-outline btn-sm" style="margin-top:4px;" data-i18n="btnAddEquip">+ 機器交換を追加</button>
+              <p class="field-hint" style="margin-top:6px;" data-i18n="hintEquipUrl">※共有URLには代表1件目の交換年・費用のみ反映されます（2件目以降はローカル保存またはA4印刷で保持されます）。</p>
+            </div>
+          </details>
+        </div>
+
+        <!-- Result & Chart Column -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title" data-i18n="secResultTitle">実質利回り・回収シミュレーション結果</h2>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-label" data-i18n="kpiGrossRoi">表面利回り（初年度）</div>
+              <div class="kpi-val" id="resGrossRoi">0.0%</div>
+              <div class="kpi-sub" data-i18n="kpiGrossSub">維持費・劣化考慮前</div>
+            </div>
+            <div class="kpi-box highlight">
+              <div class="kpi-label" data-i18n="kpiNetRoi">実質利回り（年平均）</div>
+              <div class="kpi-val" id="resNetRoi">0.0%</div>
+              <div class="kpi-sub" data-i18n="kpiNetSub">O&amp;M・劣化・交換費込</div>
+            </div>
+            <div class="kpi-box highlight">
+              <div class="kpi-label" data-i18n="kpiPayback">損益分岐（投資回収）年数</div>
+              <div class="kpi-val" id="resPayback">-</div>
+              <div class="kpi-sub" id="resIrrText">IRR: -</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-label" data-i18n="kpiTotalProfit">期間累計 純利益</div>
+              <div class="kpi-val" id="resTotalProfit">0</div>
+              <div class="kpi-sub" id="resNetCostSub">-</div>
+            </div>
+          </div>
+
+          <!-- Inline SVG Cumulative Cashflow Chart -->
+          <div class="chart-box">
+            <div style="font-size:12px;font-weight:700;margin-bottom:4px;" data-i18n="chartTitle">累積キャッシュフロー推移（損益分岐＆機器交換の凹み）</div>
+            <svg id="cfChart" viewBox="0 0 600 240" width="100%" height="auto" role="img" aria-label="Cashflow Chart"></svg>
+            <div class="chart-legend">
+              <span><i class="legend-dot" style="background:#0f766e;"></i><span data-i18n="legCumCf">累積純キャッシュフロー</span></span>
+              <span><i class="legend-dot" style="background:#dc2626;"></i><span data-i18n="legEquip">機器交換発生年</span></span>
+              <span><i class="legend-dot" style="background:#64748b;"></i><span data-i18n="legZero">損益分岐ライン (0)</span></span>
+            </div>
+          </div>
+
+          <div class="action-row hide-in-present no-print">
+            <button type="button" id="btnSavePlan" class="btn btn-primary" data-i18n="btnSavePlan">このプランを比較リストに保存</button>
+            <button type="button" id="btnCopySummary" class="btn btn-outline" data-i18n="btnCopySummary">試算レポートをコピー</button>
+            <button type="button" id="btnPrintReport" class="btn btn-outline" data-i18n="btnPrintReport">A4印刷・PDF保存</button>
+          </div>
+
+          <!-- Annual Breakdown Table Accordion (Initially closed, auto-expands on print) -->
+          <details id="annualTableBox" class="adv-box" style="margin-top:12px;">
+            <summary>
+              <span data-i18n="secAnnualTitle">年間キャッシュフロー明細表（通常: 1〜5年＋節目10/15/20年、印刷時は全年度表示）</span>
+              <span>▼</span>
+            </summary>
+            <div class="adv-body">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th data-i18n="thYear">年</th>
+                      <th data-i18n="thAnnGen">発電量(kWh)</th>
+                      <th data-i18n="thAnnRev">売電+削減額</th>
+                      <th data-i18n="thAnnCost">O&amp;M/ローン/交換</th>
+                      <th data-i18n="thAnnNet">年間純収支</th>
+                      <th data-i18n="thAnnCum">累積CF</th>
+                    </tr>
+                  </thead>
+                  <tbody id="annualTableBody"></tbody>
+                </table>
+              </div>
+              <p class="field-hint no-print" style="margin-top:6px;" data-i18n="hintAnnualPrint">※「A4印刷・PDF保存」を押すと、全シミュレーション期間の明細が自動的に全展開されて1枚に整形されます。</p>
+            </div>
+          </details>
+
+          <!-- Mandatory Result Disclaimer -->
+          <div class="disclaimer-inline" data-i18n="disclaimerShort">
+            ※本試算結果は入力条件に基づく概算シミュレーションであり、将来の発電量・売電収入・経済効果・利回りを保証するものではありません。契約・投資の最終判断はユーザー自身の責任で行ってください。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AdSense Slot 2: Mid (Between Tool Results and Explanatory Article) -->
+    <div class="ad-slot-wrap hide-in-present no-print">
+      <ins class="adsbygoogle"
+           style="display:block"
+           data-ad-client="ca-pub-8713063737815422"
+           data-ad-slot="8178029333"
+           data-ad-format="auto"
+           data-full-width-responsive="true"></ins>
+      <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+    </div>
+
+    <!-- SEO & AdSense Rich Explanatory Article + FAQ -->
+    <article class="seo-article hide-in-present no-print">
+      <h2 data-i18n="artH2_1">太陽光・蓄電池の実質利回り計算が重要な理由</h2>
+      <p data-i18n="artP1">
+        住宅用や事業用の太陽光発電・蓄電池を検討する際、多くの見積書では初年度の発電メリットだけで算出した「表面利回り」が大きく記載されています。しかし実際には、パネルの経年劣化や毎年の維持管理費（O&amp;M・保険）、さらに10〜15年目に発生するパワコン交換費用や蓄電池のメンテナンスがキャッシュフローに大きく影響します。本ツールは、これらの現実的なコストと自家消費率の変化をすべて反映した太陽光実質利回り計算および投資回収年数シミュレーションを、登録不要・ブラウザ完結で即座に行える無料シミュレーターです。
+      </p>
+
+      <h2 data-i18n="artH2_2">卒FIT後の回収年数と自家消費率による電気代削減効果</h2>
+      <p data-i18n="artP2">
+        FIT期間終了後（卒FIT）は売電単価が大きく低下する一方、買電単価（電力会社から購入する電気料金）は上昇傾向にあります。そのため「売電収入（net metering）」よりも「自家消費率を高めて電気代を削減する効果（self consumption ROI）」が回収年数を短縮する鍵になります。本ツールでは2段階単価設定により、11年目以降の売電単価下落や蓄電池活用による自家消費率アップを切り替え、住宅用蓄電池の長期的なキャッシュフロー（residential battery storage cash flow）を正確に比較できます。
+      </p>
+
+      <h2 data-i18n="artH2_3">後払い補助金（ITC税額控除等）と計算前提について</h2>
+      <ul>
+        <li data-i18n="artLi1"><strong>後払い補助金・還付チェック：</strong>自治体補助金や海外の税額控除（ITC等）が導入翌年に入金・還付される場合は、補助金欄の下にあるチェックボックスをONにしてください。0年目の初期手出しを減らさず、1年目のキャッシュフローに加算して現実的な資金繰りを再現できます。</li>
+        <li data-i18n="artLi2"><strong>相見積もり比較と商談提案モード：</strong>複数の見積プランを「案件比較・出力」タブに保存して横並び比較でき、太陽光相見積もり比較の際の客観的な判断材料として活用できます。</li>
+        <li data-i18n="artLi3"><strong>停電バックアップ価値の任意補正：</strong>災害時の安心価値や減価償却などの税務メリットは「年間税務メリット・停電バックアップ任意補正」欄にプラスまたはマイナスの数値を入力することで柔軟に加味できます。</li>
+      </ul>
+
+      <h2 data-i18n="artH2_faq">よくある質問（FAQ）</h2>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faqQ1">Q. パワコン交換費用を含めた回収期間（solar payback period with inverter replacement）はどう計算されますか？</div>
+        <div class="faq-a" data-i18n="faqA1">A. 詳細設定内の「機器交換スケジュール」に交換予定年（例：15年目）と費用を入力すると、その年の純収支から自動的に差し引かれ、SVGグラフ上にも赤いマーカーとして凹みが表示されます。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faqQ2">Q. 入力した見積データや運用ログは外部サーバーに送信されますか？</div>
+        <div class="faq-a" data-i18n="faqA2">A. いいえ。本ツールはサーバー通信や外部APIを一切使用せず、すべてお使いの端末ブラウザ内（LocalStorage）にのみ保存されます。機種変更時はJSONバックアップ機能で安全に移行できます。</div>
+      </div>
+      <div class="faq-item">
+        <div class="faq-q" data-i18n="faqQ3">Q. 家族や施工業者と試算結果を共有できますか？</div>
+        <div class="faq-a" data-i18n="faqA3">A. はい。「知人に紹介」ボタンから短縮数値クエリ付きの共有URLを自動生成できるほか、「A4印刷・PDF保存」ボタンから年間明細表を全展開したきれいなレポートを出力できます。</div>
+      </div>
+    </article>
+
+    <!-- TAB 2: Plan Comparison & Export -->
+    <section id="panel-compare" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="secCompareTitle">保存プラン横並び比較</h2>
+          <div class="action-row" style="margin-top:0;">
+            <button type="button" id="btnExportCsv" class="btn btn-outline btn-sm" data-i18n="btnExportCsv">CSV出力</button>
+            <button type="button" id="btnShareCompare" class="btn btn-outline btn-sm" data-i18n="btnShare">知人に紹介</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thPlan">プラン名</th>
+                <th data-i18n="thNetCost">実質初期投資</th>
+                <th data-i18n="thGrossRoi">表面利回り</th>
+                <th data-i18n="thNetRoi">実質利回り</th>
+                <th data-i18n="thIrr">IRR目安</th>
+                <th data-i18n="thPayback">回収年数</th>
+                <th data-i18n="thProfit">累計純利益</th>
+                <th data-i18n="thAction">操作</th>
+              </tr>
+            </thead>
+            <tbody id="compareBody"></tbody>
+          </table>
+        </div>
+        <div id="compareEmpty" style="padding:16px;text-align:center;font-size:13px;color:var(--text-muted);" data-i18n="msgNoPlans">
+          保存された比較プランはまだありません。「ROI試算・グラフ」タブからプランを保存してください。
+        </div>
+      </div>
+
+      <!-- JSON Backup / Restore -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="secBackupTitle">全データ バックアップ・復元（機種変更用JSON）</h2>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;" data-i18n="descBackup">
+          保存した比較プランと運用回収ログをJSONファイルとして端末に保存・復元できます（サーバー通信なし）。
+        </p>
+        <div class="action-row">
+          <button type="button" id="btnExportJson" class="btn btn-primary btn-sm" data-i18n="btnExportJson">JSONバックアップ保存</button>
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+            <span data-i18n="btnImportJson">JSONから復元</span>
+            <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Actual vs Planned Recovery Log -->
+    <section id="panel-log" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="secLogProgress">投資回収進捗（想定計画 vs 実績累計）</h2>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-box highlight">
+            <div class="kpi-label" data-i18n="lblRecoveredTotal">実績累計 回収純額</div>
+            <div class="kpi-val" id="logRecoveredAmt">0</div>
+            <div class="kpi-sub" id="logTargetAmtText">-</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label" data-i18n="lblRecoveryRate">初期投資 回収達成率</div>
+            <div class="kpi-val" id="logRecoveryPct">0.0%</div>
+            <div class="kpi-sub" id="logPlanRatioText">-</div>
+          </div>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="logProgressBar" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="secLogForm">運用実績ログの記録（年・月別）</h2>
+        </div>
+        <div class="form-grid two-col">
+          <div class="field">
+            <label for="logPeriod" data-i18n="lblLogPeriod">対象年月</label>
+            <input type="month" id="logPeriod" />
+          </div>
+          <div class="field">
+            <label for="logActualGen" data-i18n="lblLogGen">実際の発電量 (kWh)</label>
+            <input type="number" id="logActualGen" inputmode="decimal" min="0" step="any" placeholder="500" />
+          </div>
+          <div class="field">
+            <label for="logActualIncome" data-i18n="lblLogIncome">売電収入＋電気代削減額</label>
+            <input type="number" id="logActualIncome" inputmode="decimal" min="0" step="any" placeholder="12000" />
+          </div>
+          <div class="field">
+            <label for="logActualCost" data-i18n="lblLogCost">維持修繕・点検費</label>
+            <input type="number" id="logActualCost" inputmode="decimal" min="0" step="any" value="0" />
+          </div>
+        </div>
+        <div class="action-row">
+          <button type="button" id="btnAddLog" class="btn btn-primary" data-i18n="btnAddLog">実績ログを保存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" data-i18n="secLogHistory">記録済み運用ログ一覧</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th data-i18n="thPeriod">年月</th>
+                <th data-i18n="thGen">発電量(kWh)</th>
+                <th data-i18n="thIncome">収入・削減額</th>
+                <th data-i18n="thCost">維持修繕費</th>
+                <th data-i18n="thNet">月間純回収額</th>
+                <th data-i18n="thAction">操作</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer with About, Privacy & Terms Link -->
+    <footer class="app-footer hide-in-present no-print">
+      <div class="footer-links">
+        <a href="./about.html" data-i18n="about_link">運営者情報・このサイトについて</a>
+        <a href="./privacy.html" data-i18n="privacy_link">プライバシーポリシー</a>
+        <button type="button" id="btnOpenTerms" data-i18n="linkTerms">利用規約・法的免責事項</button>
+        <button type="button" id="btnShareFooter" data-i18n="btnShare">知人に紹介</button>
+      </div>
+      <p data-i18n="footerDisclaimer">
+        【法的免責】本ツールの計算・シミュレーション結果およびサンプル値は概算値であり、将来の収益・発電量・回収年数を保証するものではありません。本ツールの利用により生じた損害について運営者は一切の責任を負いません。
+      </p>
+    </footer>
+  </main>
+<!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Terms & Disclaimer Modal (No initial blocking popup for AdSense policy compliance) -->
+  <div id="termsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="termsModalTitle">
+    <div class="modal-card">
+      <h2 id="termsModalTitle" class="modal-title" data-i18n="termsModalTitle">利用規約・免責事項・データ管理</h2>
+      <div class="modal-body">
+        <p style="margin-bottom:8px;" data-i18n="termsBody1">
+          1. 【非保証・自己責任】本ツールの計算ロジック、サンプル値、および出力結果は参考目安であり、正確性・完全性・特定目的への適合性を運営者は一切保証しません。投資・導入契約の最終判断はユーザー自身の責任で行ってください。
+        </p>
+        <p style="margin-bottom:8px;" data-i18n="termsBody2">
+          2. 【ローカル保存】入力した案件データおよび運用ログはすべてお使いの端末ブラウザ内（LocalStorage）にのみ保存され、開発者サーバーへ送信されることはありません。
+        </p>
+        <p data-i18n="termsBody3">
+          3. 【無料提供と広告配信】本ツールは完全無料で提供されており、運営維持のためにGoogle AdSenseによる広告配信を行っています。
+        </p>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btnCloseTerms" class="btn btn-primary" data-i18n="btnClose">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      const STORAGE_KEYS = {
+        LANG: 'sb_roi_lang_v2',
+        STATE: 'sb_roi_state_v2',
+        PLANS: 'sb_roi_plans_v2',
+        LOGS: 'sb_roi_logs_v2'
+      };
+
+      const translations = {
+        ja: {
+          appTitle: '太陽光・蓄電池 実質利回り＆維持費回収ログ v2',
+          btnPresent: '商談提案モード',
+          btnPresentExit: '提案モード終了',
+          btnShare: '知人に紹介',
+          tabSim: 'ROI試算・グラフ',
+          tabCompare: '案件比較・出力',
+          tabLog: '運用回収ログ',
+          secBasicTitle: '基本設定（クイック試算）',
+          btnSample: 'サンプル値を試す',
+          lblPlanName: '案件・プラン名',
+          lblCurrency: '通貨記号 / 単位',
+          lblInitialCost: '初期導入費用（総額）',
+          hintInitialCost: '例: 2200000 (または 22000)',
+          lblSubsidy: '補助金差し引き額 / 還付額',
+          lblSubsidyYear1: '1年目に入金・還付（後払い/税額控除）として計算する',
+          hintSubsidy: '国・自治体補助金、ITC税額控除等',
+          lblCapacity: 'システム容量 (kW)',
+          lblAnnualGen: '初年度年間発電量 (kWh)',
+          hintAnnualGen: '目安: 1kWあたり約1,000〜1,200kWh',
+          lblFit1: '売電単価（初期・FIT期間）',
+          hintFit1: '1kWhあたりの売電価格',
+          lblGridPrice: '買電単価（電気代削減単価）',
+          hintGridPrice: '自家消費1kWhあたりの節約額',
+          lblSelfRate1: '自家消費率（初期期間 %）',
+          lblSimYears: 'シミュレーション期間（1〜35年）',
+          unitYear: '年',
+          secAdvTitle: '詳細設定（劣化・維持費・ローン・卒FIT・機器交換）',
+          subOmDeg: '維持管理費・パネル劣化・電気代上昇',
+          lblAnnualOm: '年間維持管理費 (O&M・保険)',
+          lblDegradation: 'パネル年間劣化率 (%)',
+          hintDegradation: '一般的目安: 0.5%/年',
+          lblInflation: '電気代年間上昇率 (%)',
+          lblTaxAdj: '年間税務メリット・停電バックアップ任意補正',
+          hintTaxAdj: '償却益・固定資産税・停電安心価値等の±調整',
+          subPostFit: '2段階単価（卒FIT・契約切替対応）',
+          lblSwitchYear: '単価切替年数（例: 10年目まで初期）',
+          lblFit2: '切替後の売電単価（卒FIT後）',
+          lblSelfRate2: '切替後の自家消費率 (%)',
+          subLoan: 'ソーラーローン設定（任意）',
+          lblLoanAmount: 'ローン借入額',
+          lblLoanRate: 'ローン年利 (%)',
+          lblLoanYears: '返済年数 (年)',
+          subEquip: '機器交換スケジュール（パワコン・蓄電池等）',
+          btnAddEquip: '+ 機器交換を追加',
+          hintEquipUrl: '※共有URLには代表1件目の交換年・費用のみ反映されます（2件目以降はローカル保存またはA4印刷で保持されます）。',
+          phEquipName: '機器名 (例: パワコン)',
+          phEquipYear: '年',
+          phEquipCost: '費用',
+          secResultTitle: '実質利回り・回収シミュレーション結果',
+          kpiGrossRoi: '表面利回り（初年度）',
+          kpiGrossSub: '維持費・劣化考慮前',
+          kpiNetRoi: '実質利回り（年平均）',
+          kpiNetSub: 'O&M・劣化・交換費込',
+          kpiPayback: '損益分岐（投資回収）年数',
+          kpiTotalProfit: '期間累計 純利益',
+          netCostPrefix: '実質初期投資(0年目手出): ',
+          unrecoveredText: '期間内未回収',
+          chartTitle: '累積キャッシュフロー推移（損益分岐＆機器交換の凹み）',
+          legCumCf: '累積純キャッシュフロー',
+          legEquip: '機器交換発生年',
+          legZero: '損益分岐ライン (0)',
+          btnSavePlan: 'このプランを比較リストに保存',
+          btnCopySummary: '試算レポートをコピー',
+          btnPrintReport: 'A4印刷・PDF保存',
+          secAnnualTitle: '年間キャッシュフロー明細表（通常: 1〜5年＋節目10/15/20年、印刷時は全年度表示）',
+          thYear: '年',
+          thAnnGen: '発電量(kWh)',
+          thAnnRev: '売電+削減額',
+          thAnnCost: 'O&M/ローン/交換',
+          thAnnNet: '年間純収支',
+          thAnnCum: '累積CF',
+          hintAnnualPrint: '※「A4印刷・PDF保存」を押すと、全シミュレーション期間の明細が自動的に全展開されて1枚に整形されます。',
+          disclaimerShort: '※本試算結果は入力条件に基づく概算シミュレーションであり、将来の発電量・売電収入・経済効果・利回りを保証するものではありません。契約・投資の最終判断はユーザー自身の責任で行ってください。',
+          artH2_1: '太陽光・蓄電池の実質利回り計算が重要な理由',
+          artP1: '住宅用や事業用の太陽光発電・蓄電池を検討する際、多くの見積書では初年度の発電メリットだけで算出した「表面利回り」が大きく記載されています。しかし実際には、パネルの経年劣化や毎年の維持管理費（O&M・保険）、さらに10〜15年目に発生するパワコン交換費用や蓄電池のメンテナンスがキャッシュフローに大きく影響します。本ツールは、これらの現実的なコストと自家消費率の変化をすべて反映した太陽光実質利回り計算および投資回収年数シミュレーションを、登録不要・ブラウザ完結で即座に行える無料シミュレーターです。',
+          artH2_2: '卒FIT後の回収年数と自家消費率による電気代削減効果',
+          artP2: 'FIT期間終了後（卒FIT）は売電単価が大きく低下する一方、買電単価（電力会社から購入する電気料金）は上昇傾向にあります。そのため「売電収入（net metering）」よりも「自家消費率を高めて電気代を削減する効果（self consumption ROI）」が回収年数を短縮する鍵になります。本ツールでは2段階単価設定により、11年目以降の売電単価下落や蓄電池活用による自家消費率アップを切り替え、住宅用蓄電池の長期的なキャッシュフロー（residential battery storage cash flow）を正確に比較できます。',
+          artH2_3: '後払い補助金（ITC税額控除等）と計算前提について',
+          artLi1: '後払い補助金・還付チェック：自治体補助金や海外の税額控除（ITC等）が導入翌年に入金・還付される場合は、補助金欄の下にあるチェックボックスをONにしてください。0年目の初期手出しを減らさず、1年目のキャッシュフローに加算して現実的な資金繰りを再現できます。',
+          artLi2: '相見積もり比較と商談提案モード：複数の見積プランを「案件比較・出力」タブに保存して横並び比較でき、太陽光相見積もり比較の際の客観的な判断材料として活用できます。',
+          artLi3: '停電バックアップ価値の任意補正：災害時の安心価値や減価償却などの税務メリットは「年間税務メリット・停電バックアップ任意補正」欄にプラスまたはマイナスの数値を入力することで柔軟に加味できます。',
+          artH2_faq: 'よくある質問（FAQ）',
+          faqQ1: 'Q. パワコン交換費用を含めた回収期間（solar payback period with inverter replacement）はどう計算されますか？',
+          faqA1: 'A. 詳細設定内の「機器交換スケジュール」に交換予定年（例：15年目）と費用を入力すると、その年の純収支から自動的に差し引かれ、SVGグラフ上にも赤いマーカーとして凹みが表示されます。',
+          faqQ2: 'Q. 入力した見積データや運用ログは外部サーバーに送信されますか？',
+          faqA2: 'A. いいえ。本ツールはサーバー通信や外部APIを一切使用せず、すべてお使いの端末ブラウザ内（LocalStorage）にのみ保存されます。機種変更時はJSONバックアップ機能で安全に移行できます。',
+          faqQ3: 'Q. 家族や施工業者と試算結果を共有できますか？',
+          faqA3: 'A. はい。「知人に紹介」ボタンから短縮数値クエリ付きの共有URLを自動生成できるほか、「A4印刷・PDF保存」ボタンから年間明細表を全展開したきれいなレポートを出力できます。',
+          secCompareTitle: '保存プラン横並び比較',
+          btnExportCsv: 'CSV出力',
+          thPlan: 'プラン名',
+          thNetCost: '実質初期投資',
+          thGrossRoi: '表面利回り',
+          thNetRoi: '実質利回り',
+          thIrr: 'IRR目安',
+          thPayback: '回収年数',
+          thProfit: '累計純利益',
+          thAction: '操作',
+          btnLoadPlan: '読込',
+          btnDel: '削除',
+          msgNoPlans: '保存された比較プランはまだありません。「ROI試算・グラフ」タブからプランを保存してください。',
+          secBackupTitle: '全データ バックアップ・復元（機種変更用JSON）',
+          descBackup: '保存した比較プランと運用回収ログをJSONファイルとして端末に保存・復元できます（サーバー通信なし）。',
+          btnExportJson: 'JSONバックアップ保存',
+          btnImportJson: 'JSONから復元',
+          secLogProgress: '投資回収進捗（想定計画 vs 実績累計）',
+          lblRecoveredTotal: '実績累計 回収純額',
+          lblRecoveryRate: '初期投資 回収達成率',
+          targetPrefix: '実質初期投資目標: ',
+          planPacePrefix: '記録月数に対する計画達成率: ',
+          secLogForm: '運用実績ログの記録（年・月別）',
+          lblLogPeriod: '対象年月',
+          lblLogGen: '実際の発電量 (kWh)',
+          lblLogIncome: '売電収入＋電気代削減額',
+          lblLogCost: '維持修繕・点検費',
+          btnAddLog: '実績ログを保存',
+          secLogHistory: '記録済み運用ログ一覧',
+          thPeriod: '年月',
+          thGen: '発電量(kWh)',
+          thIncome: '収入・削減額',
+          thCost: '維持修繕費',
+          thNet: '月間純回収額',
+          about_link: '運営者情報・このサイトについて',
+          privacy_link: 'プライバシーポリシー',
+          linkTerms: '利用規約・法的免責事項',
+          footerDisclaimer: '【法的免責】本ツールの計算・シミュレーション結果およびサンプル値は概算値であり、将来の収益・発電量・回収年数を保証するものではありません。本ツールの利用により生じた損害について運営者は一切の責任を負いません。',
+          termsModalTitle: '利用規約・免責事項・データ管理',
+          termsBody1: '1. 【非保証・自己責任】本ツールの計算ロジック、サンプル値、および出力結果は参考目安であり、正確性・完全性・特定目的への適合性を運営者は一切保証しません。投資・導入契約の最終判断はユーザー自身の責任で行ってください。',
+          termsBody2: '2. 【ローカル保存】入力した案件データおよび運用ログはすべてお使いの端末ブラウザ内（LocalStorage）にのみ保存され、開発者サーバーへ送信されることはありません。',
+          termsBody3: '3. 【無料提供と広告配信】本ツールは完全無料で提供されており、運営維持のためにGoogle AdSenseによる広告配信を行っています。',
+          btnClose: '閉じる',
+          msgSampleLoaded: '選択中の言語に合わせたサンプル値をセットしました',
+          msgPlanSaved: '比較リストにプランを保存しました',
+          msgPlanLoaded: 'プランを読み込みました',
+          msgCopied: 'クリップボードにコピーしました',
+          msgShareUrlCopied: '試算条件付きの共有URLと紹介文をコピーしました',
+          msgShareText: '太陽光・蓄電池の維持費・パネル劣化・パワコン交換費用まで含めた「実質利回り＆投資回収年数」を無料で即試算できるWebツール！',
+          msgLogSaved: '運用実績ログを保存しました',
+          msgJsonImported: 'JSONバックアップからデータを復元しました',
+          msgCsvExported: 'CSVファイルを出力しました',
+          msgInvalidInput: '正しい数値を入力してください'
+        },
+        en: {
+          appTitle: 'Solar & Battery Real ROI Log v2',
+          btnPresent: 'Pitch Mode',
+          btnPresentExit: 'Exit Pitch Mode',
+          btnShare: 'Share Tool',
+          tabSim: 'ROI Sim & Chart',
+          tabCompare: 'Compare & Export',
+          tabLog: 'Recovery Log',
+          secBasicTitle: 'Basic Settings (Quick Estimate)',
+          btnSample: 'Try Sample Values',
+          lblPlanName: 'Project / Plan Name',
+          lblCurrency: 'Currency Symbol',
+          lblInitialCost: 'Total Initial Cost',
+          hintInitialCost: 'e.g., 22000 (or 2200000)',
+          lblSubsidy: 'Subsidy / Rebate / Tax Credit',
+          lblSubsidyYear1: 'Apply in Year 1 as deferred rebate / ITC tax credit',
+          hintSubsidy: 'Government rebates, solar ITC tax credits',
+          lblCapacity: 'System Capacity (kW)',
+          lblAnnualGen: 'Year 1 Generation (kWh)',
+          hintAnnualGen: 'Guide: ~1,000–1,400 kWh per kW',
+          lblFit1: 'Export / FIT Tariff (Initial)',
+          hintFit1: 'Sell rate per kWh exported',
+          lblGridPrice: 'Grid Import Tariff (Savings)',
+          hintGridPrice: 'Bill savings per kWh self-used',
+          lblSelfRate1: 'Self-Consumption Rate (Initial %)',
+          lblSimYears: 'Simulation Period (1–35 Years)',
+          unitYear: 'yrs',
+          secAdvTitle: 'Advanced (Degradation, O&M, Loan, Post-FIT, Replacements)',
+          subOmDeg: 'O&M Cost, Degradation & Utility Inflation',
+          lblAnnualOm: 'Annual O&M & Insurance Cost',
+          lblDegradation: 'Annual Panel Degradation (%)',
+          hintDegradation: 'Typical guide: 0.5%/yr',
+          lblInflation: 'Annual Electricity Inflation (%)',
+          lblTaxAdj: 'Annual Tax Benefit / Backup Value Adj.',
+          hintTaxAdj: 'Depreciation, property tax, or outage resilience (+/-)',
+          subPostFit: '2-Stage Tariff (Post-FIT / Contract Switch)',
+          lblSwitchYear: 'Tariff Switch Year (e.g., after Yr 10)',
+          lblFit2: 'Post-Switch Export Tariff',
+          lblSelfRate2: 'Post-Switch Self-Consumption (%)',
+          subLoan: 'Solar Loan Settings (Optional)',
+          lblLoanAmount: 'Loan Principal Amount',
+          lblLoanRate: 'Annual Interest Rate (%)',
+          lblLoanYears: 'Loan Term (Years)',
+          subEquip: 'Equipment Replacement Schedule (Inverter, Battery)',
+          btnAddEquip: '+ Add Replacement Item',
+          hintEquipUrl: '*Only the 1st replacement item is included in the share URL (additional items are saved locally or in print reports).',
+          phEquipName: 'Item (e.g. Inverter)',
+          phEquipYear: 'Year',
+          phEquipCost: 'Cost',
+          secResultTitle: 'Real ROI & Payback Simulation Results',
+          kpiGrossRoi: 'Gross Yield (Year 1)',
+          kpiGrossSub: 'Before O&M & degradation',
+          kpiNetRoi: 'Net Real ROI (Annual Avg)',
+          kpiNetSub: 'Incl. O&M, degradation & swaps',
+          kpiPayback: 'Payback Period',
+          kpiTotalProfit: 'Cumulative Net Profit',
+          netCostPrefix: 'Year 0 Net Outlay: ',
+          unrecoveredText: 'Not recovered in term',
+          chartTitle: 'Cumulative Cashflow Curve (Break-even & Equipment Dips)',
+          legCumCf: 'Cumulative Net Cashflow',
+          legEquip: 'Replacement Year',
+          legZero: 'Break-even Line (0)',
+          btnSavePlan: 'Save Plan to Compare',
+          btnCopySummary: 'Copy Report Text',
+          btnPrintReport: 'Print A4 / PDF',
+          secAnnualTitle: 'Annual Cashflow Schedule (Default: Yrs 1–5 + 10/15/20; All years on print)',
+          thYear: 'Yr',
+          thAnnGen: 'Gen (kWh)',
+          thAnnRev: 'Export+Savings',
+          thAnnCost: 'O&M/Loan/Swap',
+          thAnnNet: 'Net Annual',
+          thAnnCum: 'Cum. CF',
+          hintAnnualPrint: '*Clicking "Print A4 / PDF" automatically expands every year into a clean single-page report.',
+          disclaimerShort: '*Simulation results are estimates based on user inputs and do not guarantee future generation, savings, or ROI. All investment and contract decisions are at your own risk.',
+          artH2_1: 'Why a Solar Battery Real ROI Calculator Matters',
+          artP1: 'Standard solar quotes often highlight optimistic first-year gross returns while ignoring ongoing maintenance. A true solar o&m cost calculator must account for annual panel degradation, insurance, inverter replacement costs around year 10 to 15, and changing utility tariffs. This free browser-based solar battery real roi calculator lets homeowners and installers evaluate realistic long-term profitability with zero sign-up.',
+          artH2_2: 'Net Metering vs Self Consumption ROI & Battery Cash Flow',
+          artP2: 'As export tariffs decline after initial feed-in contracts, self-consumption savings increasingly drive returns. Comparing net metering vs self consumption roi with two-stage tariffs helps you model residential battery storage cash flow accurately when grid electricity prices rise over time.',
+          artH2_3: 'Deferred Rebates (ITC), Quote Comparison & Assumptions',
+          artLi1: 'Deferred Rebate / ITC Option: Check the box beneath the subsidy field if your tax credit or rebate arrives in Year 1 rather than reducing your upfront Year 0 outlay.',
+          artLi2: 'Side-by-Side Quote Comparison: Save multiple installer quotes in the Compare tab to objectively evaluate payback, IRR, and cumulative net profit.',
+          artLi3: 'Backup Value Adjustment: Use the annual adjustment field to optionally reflect outage resilience value, depreciation tax benefits, or property taxes.',
+          artH2_faq: 'Frequently Asked Questions (FAQ)',
+          faqQ1: 'Q. How is the solar payback period with inverter replacement calculated?',
+          faqA1: 'A. Add your expected inverter or battery swap year and cost under Equipment Replacement. That cost is deducted directly from that year’s cash flow and marked in red on the cumulative chart.',
+          faqQ2: 'Q. Are my quotes or logs uploaded to any server?',
+          faqA2: 'A. No. Everything runs locally in your browser via LocalStorage with zero external APIs or server storage. Use JSON backup to move your data between devices.',
+          faqQ3: 'Q. How can I share a simulation with family or contractors?',
+          faqA3: 'A. Use the Share Tool button to generate a short numeric URL query with your scenario, or Print A4 / PDF to export the complete annual schedule.',
+          secCompareTitle: 'Side-by-Side Plan Comparison',
+          btnExportCsv: 'Export CSV',
+          thPlan: 'Plan Name',
+          thNetCost: 'Net Outlay',
+          thGrossRoi: 'Gross ROI',
+          thNetRoi: 'Net ROI',
+          thIrr: 'Est. IRR',
+          thPayback: 'Payback',
+          thProfit: 'Net Profit',
+          thAction: 'Actions',
+          btnLoadPlan: 'Load',
+          btnDel: 'Delete',
+          msgNoPlans: 'No saved plans yet. Save a plan from the "ROI Sim & Chart" tab.',
+          secBackupTitle: 'Full Data Backup & Restore (JSON)',
+          descBackup: 'Export or restore all saved plans and recovery logs locally as JSON (zero server transfer).',
+          btnExportJson: 'Export JSON Backup',
+          btnImportJson: 'Import JSON',
+          secLogProgress: 'Payback Progress (Planned vs. Actual)',
+          lblRecoveredTotal: 'Cumulative Actual Net Recovery',
+          lblRecoveryRate: 'Initial Outlay Recovery %',
+          targetPrefix: 'Net Outlay Target: ',
+          planPacePrefix: 'Actual vs. Planned Pace: ',
+          secLogForm: 'Record Monthly / Annual Operation Log',
+          lblLogPeriod: 'Year-Month',
+          lblLogGen: 'Actual Generation (kWh)',
+          lblLogIncome: 'Export Revenue + Bill Savings',
+          lblLogCost: 'O&M / Repair Cost',
+          btnAddLog: 'Save Operation Log',
+          secLogHistory: 'Recorded Operation Logs',
+          thPeriod: 'Period',
+          thGen: 'Gen (kWh)',
+          thIncome: 'Revenue/Savings',
+          thCost: 'O&M Cost',
+          thNet: 'Net Recovery',
+          about_link: 'About & Operator Info',
+          privacy_link: 'Privacy Policy',
+          linkTerms: 'Terms of Use & Legal Disclaimer',
+          footerDisclaimer: '[Legal Disclaimer] Calculations and sample values are approximate estimates only and do not guarantee future returns, energy yield, or payback period. The operator assumes no liability for any damages arising from use of this tool.',
+          termsModalTitle: 'Terms of Use, Disclaimer & Data Policy',
+          termsBody1: '1. [No Warranty] Calculation outputs and sample values are for reference only. The operator makes no warranties regarding accuracy or fitness for any purpose. Use at your own risk.',
+          termsBody2: '2. [Local Storage Only] All project plans and logs are stored strictly in your browser LocalStorage and are never uploaded to external servers.',
+          termsBody3: '3. [Free & Ad-Supported] This web tool is completely free to use and displays Google AdSense advertisements.',
+          btnClose: 'Close',
+          msgSampleLoaded: 'Sample values loaded for selected language',
+          msgPlanSaved: 'Plan saved to comparison list',
+          msgPlanLoaded: 'Plan loaded into simulator',
+          msgCopied: 'Copied to clipboard',
+          msgShareUrlCopied: 'Share URL and message copied to clipboard',
+          msgShareText: 'Calculate real Solar & Battery ROI, O&M costs, degradation, and inverter replacement payback with this free browser tool!',
+          msgLogSaved: 'Operation log saved',
+          msgJsonImported: 'Data restored from JSON backup',
+          msgCsvExported: 'CSV file exported',
+          msgInvalidInput: 'Please enter valid numbers'
+        },
+        zh: {
+          appTitle: '光伏与储能 实际收益率及运维回收日志 v2',
+          btnPresent: '客户演示模式',
+          btnPresentExit: '退出演示模式',
+          btnShare: '推荐给好友',
+          tabSim: 'ROI测算与图表',
+          tabCompare: '方案对比与导出',
+          tabLog: '运维回收日志',
+          secBasicTitle: '基础设置（快速测算）',
+          btnSample: '填入示例数据',
+          lblPlanName: '项目/方案名称',
+          lblCurrency: '货币符号',
+          lblInitialCost: '初始总投资成本',
+          hintInitialCost: '例: 22000 (或 2200000)',
+          lblSubsidy: '补贴减免 / 退税金额',
+          lblSubsidyYear1: '作为第1年到账/退税（后付补贴/税额抵免）计算',
+          hintSubsidy: '政府补贴、ITC税收抵免等',
+          lblCapacity: '系统装机容量 (kW)',
+          lblAnnualGen: '首年发电量 (kWh)',
+          hintAnnualGen: '参考: 每kW约1,000–1,300kWh',
+          lblFit1: '上网电价（初期/补贴期）',
+          hintFit1: '每度电售电单价',
+          lblGridPrice: '购电电价（自用节省单价）',
+          hintGridPrice: '每度电自发自用节省电费',
+          lblSelfRate1: '自发自用率（初期 %）',
+          lblSimYears: '测算周期（1〜35年）',
+          unitYear: '年',
+          secAdvTitle: '高级设置（衰减・运维・贷款・电价切换・设备更换）',
+          subOmDeg: '运维费用・组件衰减・电价上涨',
+          lblAnnualOm: '年均运维与保险费 (O&M)',
+          lblDegradation: '组件年衰减率 (%)',
+          hintDegradation: '常见参考: 0.5%/年',
+          lblInflation: '电价年均上涨率 (%)',
+          lblTaxAdj: '年度税务优惠/停电备用价值调整',
+          hintTaxAdj: '折旧抵税、房产税或备用电源价值±调整',
+          subPostFit: '两阶段电价（补贴到期切换）',
+          lblSwitchYear: '电价切换年份（如第10年）',
+          lblFit2: '切换后上网电价',
+          lblSelfRate2: '切换后自用率 (%)',
+          subLoan: '光伏贷款设置（可选）',
+          lblLoanAmount: '贷款本金',
+          lblLoanRate: '贷款年利率 (%)',
+          lblLoanYears: '还款年限 (年)',
+          subEquip: '设备更换计划（逆变器・储能电池等）',
+          btnAddEquip: '+ 添加更换设备',
+          hintEquipUrl: '※分享URL仅包含第1项更换年份与费用（第2项起通过本地保存或A4打印保留）。',
+          phEquipName: '设备名 (如: 逆变器)',
+          phEquipYear: '年份',
+          phEquipCost: '费用',
+          secResultTitle: '实际收益率与回本测算结果',
+          kpiGrossRoi: '表面收益率（首年）',
+          kpiGrossSub: '未扣运维及衰减',
+          kpiNetRoi: '实际净收益率（年均）',
+          kpiNetSub: '含运维・衰减・更换费',
+          kpiPayback: '盈亏平衡（回本）年限',
+          kpiTotalProfit: '周期累计净利润',
+          netCostPrefix: '第0年净支出: ',
+          unrecoveredText: '周期内未回本',
+          chartTitle: '累计现金流走势（回本节点与设备更换低谷）',
+          legCumCf: '累计净现金流',
+          legEquip: '设备更换年份',
+          legZero: '盈亏平衡线 (0)',
+          btnSavePlan: '保存方案至对比列表',
+          btnCopySummary: '复制测算报告',
+          btnPrintReport: 'A4打印 / PDF',
+          secAnnualTitle: '年度现金流明细表（默认1〜5年+10/15/20年，打印自动全展开）',
+          thYear: '年',
+          thAnnGen: '发电量(kWh)',
+          thAnnRev: '售电+节省',
+          thAnnCost: '运维/贷款/更换',
+          thAnnNet: '年度净收益',
+          thAnnCum: '累计现金流',
+          hintAnnualPrint: '※点击“A4打印 / PDF”将自动展开所有年份并排版为适合打印的报告。',
+          disclaimerShort: '※本测算结果仅基于输入条件估算，不保证未来实际发电量、收益或回报率。投资与合同决策请自行承担风险。',
+          artH2_1: '为什么实际收益率计算至关重要',
+          artP1: '许多光伏报价单仅展示首年表面收益率，忽略了组件年衰减、年度运维保险费（O&M）以及第10至15年的逆变器更换成本。本工具可免费离线测算包含维护成本与设备更换的真实回报周期。',
+          artH2_2: '自发自用与两阶段电价对比',
+          artP2: '随着上网电价补贴退坡，提高自发自用率以节省高额购电费成为缩短回本年限的关键。通过两阶段电价切换，可精准模拟储能电池的长期现金流。',
+          artH2_3: '后付补贴（ITC税额抵免）与假设前提',
+          artLi1: '后付补贴勾选：若补贴或税额抵免在第1年才到账，请勾选补贴栏下方选项，将其计入第1年现金流。',
+          artLi2: '多方案报价对比：将不同安装商方案保存至对比标签页即可横向比较净收益率与IRR。',
+          artLi3: '备用电源价值调整：可在年度调整栏填写停电备灾价值或税务折旧收益。',
+          artH2_faq: '常见问题（FAQ）',
+          faqQ1: 'Q. 包含逆变器更换费用的回本年限如何计算？',
+          faqA1: 'A. 在高级设置的设备更换计划中填写年份与费用，系统会在对应年份扣除并标记在图表上。',
+          faqQ2: 'Q. 数据会上传至服务器吗？',
+          faqA2: 'A. 不会。所有数据仅存储在您的浏览器LocalStorage中，支持JSON备份导出。',
+          faqQ3: 'Q. 如何分享测算结果？',
+          faqA3: 'A. 点击“推荐给好友”可复制带参数的短链接，也可使用“A4打印 / PDF”导出完整明细。',
+          secCompareTitle: '已保存方案横向对比',
+          btnExportCsv: '导出CSV',
+          thPlan: '方案名称',
+          thNetCost: '净投资额',
+          thGrossRoi: '表面收益',
+          thNetRoi: '实际净收益',
+          thIrr: '预估IRR',
+          thPayback: '回本年限',
+          thProfit: '累计净利润',
+          thAction: '操作',
+          btnLoadPlan: '载入',
+          btnDel: '删除',
+          msgNoPlans: '暂无保存的方案，请在“ROI测算与图表”页保存方案。',
+          secBackupTitle: '全量数据备份与恢复（JSON）',
+          descBackup: '将对比方案与运维日志导出为本地JSON文件备份或恢复（无服务器传输）。',
+          btnExportJson: '导出JSON备份',
+          btnImportJson: '从JSON恢复',
+          secLogProgress: '投资回收进度（计划 vs 实际累计）',
+          lblRecoveredTotal: '累计实际净回收额',
+          lblRecoveryRate: '初始投资回收率',
+          targetPrefix: '净投资目标: ',
+          planPacePrefix: '同期计划达成率: ',
+          secLogForm: '记录月度/年度运维实绩',
+          lblLogPeriod: '年月',
+          lblLogGen: '实际发电量 (kWh)',
+          lblLogIncome: '售电收入+节省电费',
+          lblLogCost: '运维检修费用',
+          btnAddLog: '保存运维记录',
+          secLogHistory: '已记录运维日志',
+          thPeriod: '年月',
+          thGen: '发电量(kWh)',
+          thIncome: '收入与节省',
+          thCost: '运维费用',
+          thNet: '当期净回收',
+          about_link: '运营者信息与网站介绍',
+          privacy_link: '隐私政策',
+          linkTerms: '使用条款与法律免责声明',
+          footerDisclaimer: '【法律免责】本工具计算结果仅供参考，不保证未来收益、发电量或回本周期。因使用本工具产生的任何损失，运营方概不负责。',
+          termsModalTitle: '使用条款・免责声明・数据政策',
+          termsBody1: '1.【非保证与自担风险】计算结果与示例数据仅供参考，运营方不保证其准确性或适用性，请自行承担投资决策责任。',
+          termsBody2: '2.【本地存储】所有方案与运维记录仅保存在您的设备浏览器（LocalStorage）中，绝不上传至任何服务器。',
+          termsBody3: '3.【免费与广告】本工具完全免费，并通过 Google AdSense 展示广告以维持运营。',
+          btnClose: '关闭',
+          msgSampleLoaded: '已填入示例数据',
+          msgPlanSaved: '方案已保存至对比列表',
+          msgPlanLoaded: '方案已载入测算器',
+          msgCopied: '已复制到剪贴板',
+          msgShareUrlCopied: '已复制带测算参数的分享链接',
+          msgShareText: '免费在线测算光伏与储能真实收益率、运维衰减及设备更换回本周期的实用工具！',
+          msgLogSaved: '运维记录已保存',
+          msgJsonImported: '已从JSON备份恢复数据',
+          msgCsvExported: 'CSV文件已导出',
+          msgInvalidInput: '请输入有效数字'
+        },
+        ko: {
+          appTitle: '태양광·배터리 실질 수익률 & 유지비 회수 로그 v2',
+          btnPresent: '상담 제안 모드',
+          btnPresentExit: '제안 모드 종료',
+          btnShare: '지인에게 추천',
+          tabSim: 'ROI 시뮬레이션',
+          tabCompare: '플랜 비교·내보내기',
+          tabLog: '운영 회수 로그',
+          secBasicTitle: '기본 설정 (빠른 시산)',
+          btnSample: '샘플 값 입력',
+          lblPlanName: '프로젝트 / 플랜명',
+          lblCurrency: '통화 기호',
+          lblInitialCost: '초기 도입 비용 (총액)',
+          hintInitialCost: '예: 22000 (또는 2200000)',
+          lblSubsidy: '보조금 차감액 / 환급액',
+          lblSubsidyYear1: '1년차 입금·환급(후불/세액공제)으로 계산',
+          hintSubsidy: '정부·지자체 보조금 및 세액공제 등',
+          lblCapacity: '시스템 용량 (kW)',
+          lblAnnualGen: '첫해 연간 발전량 (kWh)',
+          hintAnnualGen: '기준: 1kW당 약 1,100~1,300kWh',
+          lblFit1: '매전 단가 (초기·FIT 기간)',
+          hintFit1: '1kWh당 전력 판매 단가',
+          lblGridPrice: '전기요금 단가 (절감 단가)',
+          hintGridPrice: '자가소비 1kWh당 요금 절감액',
+          lblSelfRate1: '자가소비율 (초기 기간 %)',
+          lblSimYears: '시뮬레이션 기간 (1~35년)',
+          unitYear: '년',
+          secAdvTitle: '상세 설정 (열화·유지비·대출·단가전환·기기교체)',
+          subOmDeg: '유지관리비·패널 열화·전기요금 상승',
+          lblAnnualOm: '연간 유지관리비 (O&M·보험)',
+          lblDegradation: '패널 연간 열화율 (%)',
+          hintDegradation: '일반 기준: 0.5%/년',
+          lblInflation: '전기요금 연간 상승률 (%)',
+          lblTaxAdj: '연간 세제 혜택 / 정전 백업 가치 보정',
+          hintTaxAdj: '감가상각 혜택, 세금, 백업 가치 ±조정',
+          subPostFit: '2단계 단가 (계약 전환 대응)',
+          lblSwitchYear: '단가 전환 연도 (예: 10년차)',
+          lblFit2: '전환 후 매전 단가',
+          lblSelfRate2: '전환 후 자가소비율 (%)',
+          subLoan: '태양광 대출 설정 (선택)',
+          lblLoanAmount: '대출 원금',
+          lblLoanRate: '대출 연이율 (%)',
+          lblLoanYears: '상환 기간 (년)',
+          subEquip: '기기 교체 일정 (인버터·배터리 등)',
+          btnAddEquip: '+ 기기 교체 추가',
+          hintEquipUrl: '※공유 URL에는 대표 1건의 교체 연도·비용만 반영됩니다.',
+          phEquipName: '기기명 (예: 인버터)',
+          phEquipYear: '연차',
+          phEquipCost: '비용',
+          secResultTitle: '실질 수익률 및 투자 회수 결과',
+          kpiGrossRoi: '표면 수익률 (첫해)',
+          kpiGrossSub: '유지비·열화 반영 전',
+          kpiNetRoi: '실질 수익률 (연평균)',
+          kpiNetSub: 'O&M·열화·교체비 포함',
+          kpiPayback: '손익분기 (투자회수) 기간',
+          kpiTotalProfit: '기간 누적 순이익',
+          netCostPrefix: '0년차 실질 투자: ',
+          unrecoveredText: '기간 내 미회수',
+          chartTitle: '누적 현금흐름 추이 (손익분기 및 기기 교체 반영)',
+          legCumCf: '누적 순현금흐름',
+          legEquip: '기기 교체 발생 연도',
+          legZero: '손익분기선 (0)',
+          btnSavePlan: '비교 목록에 플랜 저장',
+          btnCopySummary: '리포트 텍스트 복사',
+          btnPrintReport: 'A4 인쇄 / PDF',
+          secAnnualTitle: '연간 현금흐름 명세표 (기본 1~5년+10/15/20년, 인쇄 시 전체 표시)',
+          thYear: '년',
+          thAnnGen: '발전량(kWh)',
+          thAnnRev: '매전+절감액',
+          thAnnCost: 'O&M/대출/교체',
+          thAnnNet: '연간 순수지',
+          thAnnCum: '누적 CF',
+          hintAnnualPrint: '※"A4 인쇄 / PDF" 버튼을 누르면 전체 기간이 자동 전개됩니다.',
+          disclaimerShort: '※본 시산 결과는 입력 조건에 기반한 개략적 추정치이며 미래 수익, 발전량, 수익률을 보장하지 않습니다. 계약 및 투자 판단의 책임은 사용자 본인에게 있습니다.',
+          artH2_1: '태양광·배터리 실질 수익률 계산이 중요한 이유',
+          artP1: '단순 견적서의 표면 수익률은 패널 열화, 유지관리비(O&M), 인버터 교체 비용을 제외하는 경우가 많습니다. 본 도구는 현실적인 비용을 모두 반영한 실질 수익률과 회수 기간을 무료로 계산합니다.',
+          artH2_2: '자가소비율과 2단계 단가 전환 효과',
+          artP2: '매전 단가 하락 후에는 자가소비율을 높여 전기요금을 절감하는 전략이 유리합니다. 2단계 단가 설정으로 장기 현금흐름을 비교해 보세요.',
+          artH2_3: '후불 보조금(세액공제) 및 계산 전제',
+          artLi1: '1년차 환급 체크: 보조금이나 세액공제가 다음 해에 입금되는 경우 체크박스를 켜면 1년차 현금흐름에 반영됩니다.',
+          artLi2: '복수 견적 비교: 여러 시공사의 플랜을 저장해 객관적으로 비교할 수 있습니다.',
+          artLi3: '정전 백업 가치 보정: 연간 보정란에 세제 혜택이나 비상전원 가치를 입력할 수 있습니다.',
+          artH2_faq: '자주 묻는 질문 (FAQ)',
+          faqQ1: 'Q. 인버터 교체 비용은 어떻게 반영되나요?',
+          faqA1: 'A. 상세 설정의 기기 교체 일정에 연도와 비용을 입력하면 해당 연도 현금흐름에서 차감됩니다.',
+          faqQ2: 'Q. 입력한 데이터가 서버에 전송되나요?',
+          faqA2: 'A. 아니요. 모든 데이터는 브라우저 LocalStorage에만 저장되며 JSON 백업을 지원합니다.',
+          faqQ3: 'Q. 결과를 공유하거나 인쇄할 수 있나요?',
+          faqA3: 'A. 공유 URL 복사 및 A4 전체 명세 인쇄/PDF 저장을 지원합니다.',
+          secCompareTitle: '저장된 플랜 나란히 비교',
+          btnExportCsv: 'CSV 내보내기',
+          thPlan: '플랜명',
+          thNetCost: '실질 초기투자',
+          thGrossRoi: '표면 수익률',
+          thNetRoi: '실질 수익률',
+          thIrr: '예상 IRR',
+          thPayback: '회수 기간',
+          thProfit: '누적 순이익',
+          thAction: '관리',
+          btnLoadPlan: '불러오기',
+          btnDel: '삭제',
+          msgNoPlans: '저장된 플랜이 없습니다. "ROI 시뮬레이션" 탭에서 플랜을 저장하세요.',
+          secBackupTitle: '전체 데이터 백업 및 복원 (JSON)',
+          descBackup: '저장된 비교 플랜과 운영 회수 로그를 기기에 JSON 파일로 백업·복원합니다(서버 전송 없음).',
+          btnExportJson: 'JSON 백업 저장',
+          btnImportJson: 'JSON에서 복원',
+          secLogProgress: '투자 회수 진행률 (계획 vs 실적 누적)',
+          lblRecoveredTotal: '실적 누적 순회수액',
+          lblRecoveryRate: '초기 투자 회수 달성률',
+          targetPrefix: '실질 초기투자 목표: ',
+          planPacePrefix: '기록 개월 대비 계획 달성률: ',
+          secLogForm: '운영 실적 로그 기록 (월/연별)',
+          lblLogPeriod: '대상 연월',
+          lblLogGen: '실제 발전량 (kWh)',
+          lblLogIncome: '매전 수입 + 전기요금 절감액',
+          lblLogCost: '유지보수·점검비',
+          btnAddLog: '실적 로그 저장',
+          secLogHistory: '기록된 운영 로그 목록',
+          thPeriod: '연월',
+          thGen: '발전량(kWh)',
+          thIncome: '수입·절감액',
+          thCost: '유지보수비',
+          thNet: '월 순회수액',
+          about_link: '운영자 정보 및 사이트 소개',
+          privacy_link: '개인정보처리방침',
+          linkTerms: '이용약관 및 법적 면책사항',
+          footerDisclaimer: '[법적 면책] 본 도구의 계산 결과는 참고용 추정치이며 미래 수익이나 회수 기간을 보장하지 않습니다. 본 도구 이용으로 발생한 손해에 대해 운영자는 일체의 책임을 지지 않습니다.',
+          termsModalTitle: '이용약관 · 면책사항 · 데이터 관리',
+          termsBody1: '1. [비보증 및 자기책임] 계산 결과와 샘플 값은 참고용이며 운영자는 정확성을 보장하지 않습니다. 최종 투자 판단은 사용자 본인의 책임입니다.',
+          termsBody2: '2. [로컬 저장] 모든 플랜과 운영 로그는 기기 브라우저(LocalStorage)에만 저장되며 외부 서버로 전송되지 않습니다.',
+          termsBody3: '3. [무료 제공 및 광고] 본 도구는 완전 무료이며 운영 유지를 위해 Google AdSense 광고를 표시합니다.',
+          btnClose: '닫기',
+          msgSampleLoaded: '샘플 값이 입력되었습니다',
+          msgPlanSaved: '비교 목록에 플랜이 저장되었습니다',
+          msgPlanLoaded: '플랜을 불러왔습니다',
+          msgCopied: '클립보드에 복사되었습니다',
+          msgShareUrlCopied: '시산 조건이 포함된 공유 URL이 복사되었습니다',
+          msgShareText: '태양광·배터리 유지비, 패널 열화, 기기 교체비까지 반영한 실질 수익률 및 투자 회수 기간을 무료로 계산해 보세요!',
+          msgLogSaved: '운영 실적 로그가 저장되었습니다',
+          msgJsonImported: 'JSON 백업에서 데이터를 복원했습니다',
+          msgCsvExported: 'CSV 파일이 내보내졌습니다',
+          msgInvalidInput: '올바른 숫자를 입력해 주세요'
+        },
+        es: {
+          appTitle: 'Solar y Batería: ROI Real y Registro de O&M v2',
+          btnPresent: 'Modo Presentación',
+          btnPresentExit: 'Salir Presentación',
+          btnShare: 'Compartir Herramienta',
+          tabSim: 'Simulador ROI',
+          tabCompare: 'Comparar y Exportar',
+          tabLog: 'Registro Real',
+          secBasicTitle: 'Configuración Básica (Cálculo Rápido)',
+          btnSample: 'Probar Datos Ejemplo',
+          lblPlanName: 'Nombre del Proyecto / Plan',
+          lblCurrency: 'Símbolo de Moneda',
+          lblInitialCost: 'Costo Inicial Total',
+          hintInitialCost: 'Ej.: 22000 (o 2200000)',
+          lblSubsidy: 'Subvención / Crédito Fiscal',
+          lblSubsidyYear1: 'Aplicar en el Año 1 como reembolso/crédito fiscal diferido',
+          hintSubsidy: 'Ayudas gubernamentales, incentivos ITC',
+          lblCapacity: 'Capacidad del Sistema (kW)',
+          lblAnnualGen: 'Generación Año 1 (kWh)',
+          hintAnnualGen: 'Guía: ~1,100–1,500 kWh por kW',
+          lblFit1: 'Tarifa de Venta / Excedentes (Inicial)',
+          hintFit1: 'Precio por kWh vertido a la red',
+          lblGridPrice: 'Tarifa Eléctrica Red (Ahorro)',
+          hintGridPrice: 'Ahorro por kWh autoconsumido',
+          lblSelfRate1: 'Tasa de Autoconsumo (Inicial %)',
+          lblSimYears: 'Período de Simulación (1–35 Años)',
+          unitYear: 'años',
+          secAdvTitle: 'Avanzado (Degradación, O&M, Préstamo, Cambio Tarifa, Reemplazos)',
+          subOmDeg: 'Mantenimiento (O&M), Degradación e Inflación Eléctrica',
+          lblAnnualOm: 'Costo Anual O&M y Seguro',
+          lblDegradation: 'Degradación Anual Panel (%)',
+          hintDegradation: 'Referencia típica: 0.5%/año',
+          lblInflation: 'Inflación Anual Electricidad (%)',
+          lblTaxAdj: 'Beneficio Fiscal / Valor Respaldo Apagón',
+          hintTaxAdj: 'Deducción, impuesto o resiliencia (+/-)',
+          subPostFit: 'Tarifa en 2 Etapas (Post-FIT / Cambio Contrato)',
+          lblSwitchYear: 'Año de Cambio de Tarifa (ej. Año 10)',
+          lblFit2: 'Tarifa de Venta Posterior',
+          lblSelfRate2: 'Autoconsumo Posterior (%)',
+          subLoan: 'Préstamo Solar (Opcional)',
+          lblLoanAmount: 'Monto del Préstamo',
+          lblLoanRate: 'Tasa Interés Anual (%)',
+          lblLoanYears: 'Plazo del Préstamo (Años)',
+          subEquip: 'Reemplazo de Equipos (Inversor, Batería)',
+          btnAddEquip: '+ Añadir Reemplazo',
+          hintEquipUrl: '*Solo el 1er reemplazo se incluye en la URL compartida.',
+          phEquipName: 'Equipo (ej. Inversor)',
+          phEquipYear: 'Año',
+          phEquipCost: 'Costo',
+          secResultTitle: 'Resultados de ROI Real y Amortización',
+          kpiGrossRoi: 'Rentabilidad Bruta (Año 1)',
+          kpiGrossSub: 'Antes de O&M y degradación',
+          kpiNetRoi: 'ROI Neto Real (Promedio Anual)',
+          kpiNetSub: 'Incl. O&M, degradación y equipos',
+          kpiPayback: 'Período de Amortización',
+          kpiTotalProfit: 'Beneficio Neto Acumulado',
+          netCostPrefix: 'Desembolso Año 0: ',
+          unrecoveredText: 'No amortizado en el plazo',
+          chartTitle: 'Flujo de Caja Acumulado (Punto Equilibrio y Reemplazos)',
+          legCumCf: 'Flujo Neto Acumulado',
+          legEquip: 'Año de Reemplazo',
+          legZero: 'Punto de Equilibrio (0)',
+          btnSavePlan: 'Guardar Plan para Comparar',
+          btnCopySummary: 'Copiar Resumen',
+          btnPrintReport: 'Imprimir A4 / PDF',
+          secAnnualTitle: 'Detalle Anual (Defecto: Años 1–5 + 10/15/20; Todos al imprimir)',
+          thYear: 'Año',
+          thAnnGen: 'Gen (kWh)',
+          thAnnRev: 'Venta+Ahorro',
+          thAnnCost: 'O&M/Prést./Reemp.',
+          thAnnNet: 'Flujo Neto',
+          thAnnCum: 'Flujo Acum.',
+          hintAnnualPrint: '*Al pulsar "Imprimir A4 / PDF" se despliegan todos los años.',
+          disclaimerShort: '*Los resultados son estimaciones basadas en los datos ingresados y no garantizan generación, ahorro ni rentabilidad futura. Toda decisión de inversión es bajo su propia responsabilidad.',
+          artH2_1: 'Por qué calcular el ROI real de energía solar y baterías',
+          artP1: 'Muchos presupuestos muestran solo la rentabilidad bruta del primer año sin contar la degradación, el seguro ni el reemplazo del inversor. Esta calculadora gratuita estima el retorno neto real en el navegador.',
+          artH2_2: 'Autoconsumo frente a venta de excedentes',
+          artP2: 'Cuando bajan las tarifas de inyección, aumentar el autoconsumo con baterías mejora el ahorro en la factura y acorta la amortización.',
+          artH2_3: 'Incentivos diferidos y comparación de presupuestos',
+          artLi1: 'Reembolso Año 1: Active la casilla bajo el campo de subvención si el incentivo llega en el año siguiente.',
+          artLi2: 'Comparación: Guarde varios presupuestos para evaluarlos lado a lado.',
+          artLi3: 'Valor de respaldo: Ajuste anualmente beneficios fiscales o respaldo ante apagones.',
+          artH2_faq: 'Preguntas Frecuentes (FAQ)',
+          faqQ1: 'Q. ¿Cómo se incluye el reemplazo del inversor?',
+          faqA1: 'A. Añada el año y costo en la sección de Reemplazo de Equipos para descontarlo en el flujo de caja.',
+          faqQ2: 'Q. ¿Se envían mis datos a algún servidor?',
+          faqA2: 'A. No. Todo se guarda localmente en LocalStorage y admite respaldo JSON.',
+          faqQ3: 'Q. ¿Cómo comparto los resultados?',
+          faqA3: 'A. Use el botón Compartir Herramienta o Imprimir A4 / PDF.',
+          secCompareTitle: 'Comparación de Planes Guardados',
+          btnExportCsv: 'Exportar CSV',
+          thPlan: 'Plan',
+          thNetCost: 'Inversión Neta',
+          thGrossRoi: 'ROI Bruto',
+          thNetRoi: 'ROI Neto',
+          thIrr: 'TIR Est.',
+          thPayback: 'Amortización',
+          thProfit: 'Beneficio Neto',
+          thAction: 'Acciones',
+          btnLoadPlan: 'Cargar',
+          btnDel: 'Borrar',
+          msgNoPlans: 'Aún no hay planes guardados. Guarde uno desde "Simulador ROI".',
+          secBackupTitle: 'Copia de Seguridad y Restauración (JSON)',
+          descBackup: 'Exporte o restaure todos sus planes y registros localmente en JSON (sin servidores).',
+          btnExportJson: 'Exportar Copia JSON',
+          btnImportJson: 'Restaurar JSON',
+          secLogProgress: 'Progreso de Recuperación (Planificado vs. Real)',
+          lblRecoveredTotal: 'Recuperación Neta Real Acumulada',
+          lblRecoveryRate: '% Recuperado de Inversión Inicial',
+          targetPrefix: 'Meta Inversión Neta: ',
+          planPacePrefix: 'Ritmo Real vs. Planificado: ',
+          secLogForm: 'Registrar Operación Mensual / Anual',
+          lblLogPeriod: 'Año-Mes',
+          lblLogGen: 'Generación Real (kWh)',
+          lblLogIncome: 'Venta Excedentes + Ahorro Factura',
+          lblLogCost: 'Costo O&M / Reparación',
+          btnAddLog: 'Guardar Registro',
+          secLogHistory: 'Historial de Registros',
+          thPeriod: 'Período',
+          thGen: 'Gen (kWh)',
+          thIncome: 'Ingresos/Ahorro',
+          thCost: 'Costo O&M',
+          thNet: 'Recuperación Neta',
+          about_link: 'Acerca de y Operador',
+          privacy_link: 'Política de Privacidad',
+          linkTerms: 'Términos de Uso y Aviso Legal',
+          footerDisclaimer: '[Aviso Legal] Los cálculos son estimaciones aproximadas y no garantizan rendimientos futuros ni plazos de retorno. El operador no asume responsabilidad alguna por daños derivados del uso de esta herramienta.',
+          termsModalTitle: 'Términos de Uso, Aviso Legal y Privacidad',
+          termsBody1: '1. [Sin Garantía] Los resultados son solo referenciales. El operador no garantiza exactitud ni idoneidad. Úselo bajo su propia responsabilidad.',
+          termsBody2: '2. [Solo Almacenamiento Local] Todos los planes y registros se guardan únicamente en su navegador (LocalStorage) y nunca se envían a servidores externos.',
+          termsBody3: '3. [Gratuita con Anuncios] Esta herramienta es totalmente gratuita y muestra anuncios de Google AdSense.',
+          btnClose: 'Cerrar',
+          msgSampleLoaded: 'Datos de ejemplo cargados',
+          msgPlanSaved: 'Plan guardado en la lista de comparación',
+          msgPlanLoaded: 'Plan cargado en el simulador',
+          msgCopied: 'Copiado al portapapeles',
+          msgShareUrlCopied: 'URL compartida copiada al portapapeles',
+          msgShareText: 'Calcula gratis el ROI real de energía solar y baterías, costos O&M, degradación y reemplazo de inversor.',
+          msgLogSaved: 'Registro guardado',
+          msgJsonImported: 'Datos restaurados desde copia JSON',
+          msgCsvExported: 'Archivo CSV exportado',
+          msgInvalidInput: 'Por favor ingrese valores numéricos válidos'
+        },
+        pt: {
+          appTitle: 'Solar e Bateria: ROI Real e Log de Manutenção v2',
+          btnPresent: 'Modo Apresentação',
+          btnPresentExit: 'Sair Apresentação',
+          btnShare: 'Compartilhar',
+          tabSim: 'Simulador ROI',
+          tabCompare: 'Comparar e Exportar',
+          tabLog: 'Log de Retorno',
+          secBasicTitle: 'Configuração Básica (Cálculo Rápido)',
+          btnSample: 'Testar Valores Exemplo',
+          lblPlanName: 'Nome do Projeto / Plano',
+          lblCurrency: 'Símbolo da Moeda',
+          lblInitialCost: 'Custo Inicial Total',
+          hintInitialCost: 'Ex.: 22000 (ou 2200000)',
+          lblSubsidy: 'Subsídio / Crédito Fiscal',
+          lblSubsidyYear1: 'Aplicar no Ano 1 como reembolso/crédito fiscal',
+          hintSubsidy: 'Total de incentivos ou abatimentos',
+          lblCapacity: 'Capacidade do Sistema (kW)',
+          lblAnnualGen: 'Geração Ano 1 (kWh)',
+          hintAnnualGen: 'Guia: ~1.100–1.500 kWh por kW',
+          lblFit1: 'Tarifa de Injeção / Venda (Inicial)',
+          hintFit1: 'Valor por kWh injetado na rede',
+          lblGridPrice: 'Tarifa da Rede (Economia)',
+          hintGridPrice: 'Economia por kWh autoconsumido',
+          lblSelfRate1: 'Taxa de Autoconsumo (Inicial %)',
+          lblSimYears: 'Período de Simulação (1–35 Anos)',
+          unitYear: 'anos',
+          secAdvTitle: 'Avançado (Degradação, O&M, Financiamento, Troca Equip.)',
+          subOmDeg: 'Manutenção (O&M), Degradação e Inflação Energética',
+          lblAnnualOm: 'Custo Anual de O&M e Seguro',
+          lblDegradation: 'Degradação Anual Painel (%)',
+          hintDegradation: 'Referência típica: 0,5%/ano',
+          lblInflation: 'Inflação Anual Energia (%)',
+          lblTaxAdj: 'Benefício Fiscal / Valor Backup Energia',
+          hintTaxAdj: 'Depreciação, impostos ou backup (+/-)',
+          subPostFit: 'Tarifa em 2 Etapas (Mudança de Regra)',
+          lblSwitchYear: 'Ano de Mudança da Tarifa (ex. Ano 10)',
+          lblFit2: 'Tarifa de Injeção Posterior',
+          lblSelfRate2: 'Autoconsumo Posterior (%)',
+          subLoan: 'Financiamento Solar (Opcional)',
+          lblLoanAmount: 'Valor Financiado',
+          lblLoanRate: 'Taxa de Juros Anual (%)',
+          lblLoanYears: 'Prazo (Anos)',
+          subEquip: 'Cronograma de Troca (Inversor, Bateria)',
+          btnAddEquip: '+ Adicionar Troca',
+          hintEquipUrl: '*Apenas o 1º item de troca entra no link compartilhado.',
+          phEquipName: 'Item (ex. Inversor)',
+          phEquipYear: 'Ano',
+          phEquipCost: 'Custo',
+          secResultTitle: 'Resultados de ROI Real e Payback',
+          kpiGrossRoi: 'Retorno Bruto (Ano 1)',
+          kpiGrossSub: 'Antes de O&M e degradação',
+          kpiNetRoi: 'ROI Líquido Real (Média Anual)',
+          kpiNetSub: 'Incl. O&M, degradação e trocas',
+          kpiPayback: 'Tempo de Payback',
+          kpiTotalProfit: 'Lucro Líquido Acumulado',
+          netCostPrefix: 'Desembolso Ano 0: ',
+          unrecoveredText: 'Não recuperado no prazo',
+          chartTitle: 'Fluxo de Caixa Acumulado (Payback e Trocas)',
+          legCumCf: 'Fluxo Líquido Acumulado',
+          legEquip: 'Ano de Troca',
+          legZero: 'Ponto de Equilíbrio (0)',
+          btnSavePlan: 'Salvar Plano para Comparar',
+          btnCopySummary: 'Copiar Relatório',
+          btnPrintReport: 'Imprimir A4 / PDF',
+          secAnnualTitle: 'Detalhe Anual (Padrão: Anos 1–5 + 10/15/20; Todos na impressão)',
+          thYear: 'Ano',
+          thAnnGen: 'Ger. (kWh)',
+          thAnnRev: 'Venda+Econ.',
+          thAnnCost: 'O&M/Parc./Troca',
+          thAnnNet: 'Líquido Anual',
+          thAnnCum: 'Acumulado',
+          hintAnnualPrint: '*Ao clicar em "Imprimir A4 / PDF" todos os anos serão exibidos.',
+          disclaimerShort: '*Os resultados são estimativas baseadas nos dados inseridos e não garantem geração, economia ou retorno futuro. Decisões de investimento são de sua inteira responsabilidade.',
+          artH2_1: 'Por que calcular o ROI real de energia solar e baterias',
+          artP1: 'Orçamentos comuns mostram apenas o retorno bruto do primeiro ano. Esta ferramenta gratuita inclui degradação, manutenção (O&M) e troca de inversor.',
+          artH2_2: 'Autoconsumo vs injeção na rede',
+          artP2: 'Com tarifas de injeção menores, o autoconsumo com baterias aumenta a economia e reduz o tempo de payback.',
+          artH2_3: 'Subsídios diferidos e comparação',
+          artLi1: 'Reembolso no Ano 1: Marque a opção se o incentivo entrar no ano seguinte.',
+          artLi2: 'Comparação de orçamentos: Salve múltiplos planos para avaliar lado a lado.',
+          artLi3: 'Valor de backup: Ajuste benefícios fiscais ou segurança contra apagões.',
+          artH2_faq: 'Perguntas Frequentes (FAQ)',
+          faqQ1: 'Q. Como entra a troca do inversor?',
+          faqA1: 'A. Adicione o ano e custo no Cronograma de Troca para deduzir no fluxo de caixa.',
+          faqQ2: 'Q. Os dados vão para servidores externos?',
+          faqA2: 'A. Não. Tudo fica salvo apenas no LocalStorage do navegador com backup JSON.',
+          faqQ3: 'Q. Como compartilhar o cálculo?',
+          faqA3: 'A. Use o botão Compartilhar ou Imprimir A4 / PDF.',
+          secCompareTitle: 'Comparação Lado a Lado de Planos',
+          btnExportCsv: 'Exportar CSV',
+          thPlan: 'Plano',
+          thNetCost: 'Invest. Líquido',
+          thGrossRoi: 'ROI Bruto',
+          thNetRoi: 'ROI Líquido',
+          thIrr: 'TIR Est.',
+          thPayback: 'Payback',
+          thProfit: 'Lucro Líquido',
+          thAction: 'Ações',
+          btnLoadPlan: 'Carregar',
+          btnDel: 'Excluir',
+          msgNoPlans: 'Nenhum plano salvo ainda. Salve um plano na aba "Simulador ROI".',
+          secBackupTitle: 'Backup e Restauração Completa (JSON)',
+          descBackup: 'Exporte ou restaure planos e registros localmente em JSON (sem envio a servidores).',
+          btnExportJson: 'Exportar Backup JSON',
+          btnImportJson: 'Restaurar JSON',
+          secLogProgress: 'Progresso de Recuperação (Planejado vs. Real)',
+          lblRecoveredTotal: 'Recuperação Líquida Real Acumulada',
+          lblRecoveryRate: '% Recuperado do Investimento',
+          targetPrefix: 'Meta Investimento Líquido: ',
+          planPacePrefix: 'Ritmo Real vs. Planejado: ',
+          secLogForm: 'Registrar Operação Mensal / Anual',
+          lblLogPeriod: 'Ano-Mês',
+          lblLogGen: 'Geração Real (kWh)',
+          lblLogIncome: 'Créditos/Venda + Economia Conta',
+          lblLogCost: 'Custo O&M / Reparo',
+          btnAddLog: 'Salvar Registro',
+          secLogHistory: 'Histórico de Operação',
+          thPeriod: 'Período',
+          thGen: 'Ger. (kWh)',
+          thIncome: 'Receita/Economia',
+          thCost: 'Custo O&M',
+          thNet: 'Retorno Líquido',
+          about_link: 'Sobre e Operador',
+          privacy_link: 'Política de Privacidade',
+          linkTerms: 'Termos de Uso e Aviso Legal',
+          footerDisclaimer: '[Aviso Legal] Os cálculos são estimativas aproximadas e não garantem retornos futuros ou prazos de payback. O operador não se responsabiliza por quaisquer danos decorrentes do uso desta ferramenta.',
+          termsModalTitle: 'Termos de Uso, Aviso Legal e Privacidade',
+          termsBody1: '1. [Sem Garantia] Os cálculos são apenas referenciais. O operador não garante exatidão. Use por sua conta e risco.',
+          termsBody2: '2. [Apenas Armazenamento Local] Todos os planos e registros ficam salvos apenas no navegador do seu dispositivo (LocalStorage) e nunca são enviados a servidores.',
+          termsBody3: '3. [Gratuito com Anúncios] Esta ferramenta é totalmente gratuita e exibe anúncios do Google AdSense.',
+          btnClose: 'Fechar',
+          msgSampleLoaded: 'Valores de exemplo carregados',
+          msgPlanSaved: 'Plano salvo na lista de comparação',
+          msgPlanLoaded: 'Plano carregado no simulador',
+          msgCopied: 'Copiado para a área de transferência',
+          msgShareUrlCopied: 'Link compartilhado copiado',
+          msgShareText: 'Calcule grátis o ROI real de energia solar e baterias, custos de O&M, degradação e troca de inversor!',
+          msgLogSaved: 'Registro salvo',
+          msgJsonImported: 'Dados restaurados do backup JSON',
+          msgCsvExported: 'Arquivo CSV exportado',
+          msgInvalidInput: 'Por favor, insira números válidos'
+        },
+        fr: {
+          appTitle: 'Solaire & Batterie : ROI Réel et Suivi O&M v2',
+          btnPresent: 'Mode Présentation',
+          btnPresentExit: 'Quitter Présentation',
+          btnShare: 'Partager',
+          tabSim: 'Simulateur ROI',
+          tabCompare: 'Comparer & Exporter',
+          tabLog: 'Journal Réel',
+          secBasicTitle: 'Paramètres de Base (Calcul Rapide)',
+          btnSample: 'Charger un Exemple',
+          lblPlanName: 'Nom du Projet / Plan',
+          lblCurrency: 'Symbole Monétaire',
+          lblInitialCost: 'Coût Initial Total',
+          hintInitialCost: 'Ex. : 22000 (ou 2200000)',
+          lblSubsidy: 'Subvention / Crédit d’Impôt',
+          lblSubsidyYear1: 'Appliquer en Année 1 (prime différée / crédit d’impôt)',
+          hintSubsidy: 'Total des aides et primes',
+          lblCapacity: 'Puissance Installée (kW)',
+          lblAnnualGen: 'Production Année 1 (kWh)',
+          hintAnnualGen: 'Repère : ~1 000–1 300 kWh par kW',
+          lblFit1: 'Tarif de Rachat Surplus (Initial)',
+          hintFit1: 'Prix par kWh injecté sur le réseau',
+          lblGridPrice: 'Tarif Achat Réseau (Économie)',
+          hintGridPrice: 'Économie par kWh autoconsommé',
+          lblSelfRate1: 'Taux d’Autoconsommation (Initial %)',
+          lblSimYears: 'Durée de Simulation (1–35 Ans)',
+          unitYear: 'ans',
+          secAdvTitle: 'Avancé (Dégradation, O&M, Prêt, Fin Tarif, Remplacements)',
+          subOmDeg: 'Maintenance (O&M), Dégradation et Hausse Électricité',
+          lblAnnualOm: 'Coût Annuel O&M & Assurance',
+          lblDegradation: 'Dégradation Annuelle Panneaux (%)',
+          hintDegradation: 'Repère habituel : 0,5 %/an',
+          lblInflation: 'Inflation Annuelle Électricité (%)',
+          lblTaxAdj: 'Avantage Fiscal / Valeur Secours Coupure',
+          hintTaxAdj: 'Amortissement, taxe ou secours (+/-)',
+          subPostFit: 'Tarif en 2 Phases (Après Contrat Initial)',
+          lblSwitchYear: 'Année de Changement (ex. Année 10)',
+          lblFit2: 'Tarif de Rachat Après Changement',
+          lblSelfRate2: 'Autoconsommation Après (%)',
+          subLoan: 'Prêt Solaire (Optionnel)',
+          lblLoanAmount: 'Montant Emprunté',
+          lblLoanRate: 'Taux d’Intérêt Annuel (%)',
+          lblLoanYears: 'Durée du Prêt (Ans)',
+          subEquip: 'Remplacement d’Équipements (Onduleur, Batterie)',
+          btnAddEquip: '+ Ajouter un Remplacement',
+          hintEquipUrl: '*Seul le 1er remplacement est inclus dans le lien partagé.',
+          phEquipName: 'Équipement (ex. Onduleur)',
+          phEquipYear: 'Année',
+          phEquipCost: 'Coût',
+          secResultTitle: 'Résultats ROI Réel et Amortissement',
+          kpiGrossRoi: 'Rendement Brut (Année 1)',
+          kpiGrossSub: 'Avant O&M et dégradation',
+          kpiNetRoi: 'ROI Net Réel (Moyenne Annuelle)',
+          kpiNetSub: 'Incl. O&M, dégradation et remplacements',
+          kpiPayback: 'Délai de Retour (Payback)',
+          kpiTotalProfit: 'Bénéfice Net Cumulé',
+          netCostPrefix: 'Investissement Année 0 : ',
+          unrecoveredText: 'Non amorti sur la période',
+          chartTitle: 'Flux de Trésorerie Cumulé (Seuil Rentabilité & Remplacements)',
+          legCumCf: 'Trésorerie Nette Cumulée',
+          legEquip: 'Année de Remplacement',
+          legZero: 'Seuil de Rentabilité (0)',
+          btnSavePlan: 'Enregistrer pour Comparer',
+          btnCopySummary: 'Copier le Rapport',
+          btnPrintReport: 'Imprimer A4 / PDF',
+          secAnnualTitle: 'Détail Annuel (Défaut : Ans 1–5 + 10/15/20 ; Tous à l’impression)',
+          thYear: 'An',
+          thAnnGen: 'Prod (kWh)',
+          thAnnRev: 'Vente+Écon.',
+          thAnnCost: 'O&M/Prêt/Rempl.',
+          thAnnNet: 'Net Annuel',
+          thAnnCum: 'Cumulé',
+          hintAnnualPrint: '*Cliquez sur « Imprimer A4 / PDF » pour afficher toutes les années.',
+          disclaimerShort: '*Ces résultats sont des estimations basées sur vos saisies et ne garantissent ni la production ni le rendement futur. Toute décision d’investissement relève de votre seule responsabilité.',
+          artH2_1: 'Pourquoi calculer le ROI réel solaire et batterie',
+          artP1: 'Les devis standard ignorent souvent la dégradation, l’O&M et le remplacement de l’onduleur. Cet outil gratuit calcule la rentabilité nette réelle.',
+          artH2_2: 'Autoconsommation vs vente de surplus',
+          artP2: 'Lorsque les tarifs de rachat baissent, l’autoconsommation avec batterie réduit la facture et accélère le retour sur investissement.',
+          artH2_3: 'Aides différées et comparaison de devis',
+          artLi1: 'Prime en Année 1 : Cochez la case si la subvention arrive l’année suivante.',
+          artLi2: 'Comparaison : Enregistrez plusieurs devis pour les comparer objectivement.',
+          artLi3: 'Valeur de secours : Ajustez les avantages fiscaux ou la résilience réseau.',
+          artH2_faq: 'Questions Fréquentes (FAQ)',
+          faqQ1: 'Q. Comment intégrer le remplacement de l’onduleur ?',
+          faqA1: 'A. Saisissez l’année et le coût dans Remplacement d’Équipements.',
+          faqQ2: 'Q. Mes données sont-elles envoyées sur un serveur ?',
+          faqA2: 'A. Non, tout reste dans le LocalStorage du navigateur avec sauvegarde JSON.',
+          faqQ3: 'Q. Comment partager une simulation ?',
+          faqA3: 'A. Utilisez le bouton Partager ou Imprimer A4 / PDF.',
+          secCompareTitle: 'Comparaison Côte à Côte des Plans',
+          btnExportCsv: 'Exporter CSV',
+          thPlan: 'Plan',
+          thNetCost: 'Invest. Net',
+          thGrossRoi: 'ROI Brut',
+          thNetRoi: 'ROI Net',
+          thIrr: 'TRI Est.',
+          thPayback: 'Retour',
+          thProfit: 'Bénéfice Net',
+          thAction: 'Actions',
+          btnLoadPlan: 'Charger',
+          btnDel: 'Suppr.',
+          msgNoPlans: 'Aucun plan enregistré. Enregistrez un plan depuis l’onglet « Simulateur ROI ».',
+          secBackupTitle: 'Sauvegarde et Restauration Complète (JSON)',
+          descBackup: 'Exportez ou restaurez localement vos plans et journaux au format JSON (aucun serveur).',
+          btnExportJson: 'Exporter Sauvegarde JSON',
+          btnImportJson: 'Restaurer JSON',
+          secLogProgress: 'Avancement du Retour (Prévu vs Réel)',
+          lblRecoveredTotal: 'Récupération Nette Réelle Cumulée',
+          lblRecoveryRate: '% Amorti de l’Investissement',
+          targetPrefix: 'Objectif Investissement Net : ',
+          planPacePrefix: 'Rythme Réel vs Prévu : ',
+          secLogForm: 'Saisir un Relevé Mensuel / Annuel',
+          lblLogPeriod: 'Année-Mois',
+          lblLogGen: 'Production Réelle (kWh)',
+          lblLogIncome: 'Vente Surplus + Économie Facture',
+          lblLogCost: 'Coût O&M / Réparation',
+          btnAddLog: 'Enregistrer le Relevé',
+          secLogHistory: 'Historique des Relevés',
+          thPeriod: 'Période',
+          thGen: 'Prod (kWh)',
+          thIncome: 'Revenus/Écon.',
+          thCost: 'Coût O&M',
+          thNet: 'Net Récupéré',
+          about_link: 'À propos et Éditeur',
+          privacy_link: 'Politique de Confidentialité',
+          linkTerms: 'Conditions d’Utilisation & Mentions Légales',
+          footerDisclaimer: '[Mentions Légales] Les calculs sont fournis à titre indicatif et ne garantissent aucun rendement futur. L’éditeur décline toute responsabilité en cas de dommage lié à l’utilisation de cet outil.',
+          termsModalTitle: 'Conditions d’Utilisation, Mentions Légales & Données',
+          termsBody1: '1. [Sans Garantie] Les résultats sont fournis à titre indicatif sans garantie d’exactitude. Utilisation à vos propres risques.',
+          termsBody2: '2. [Stockage Local] Vos plans et relevés sont stockés exclusivement dans votre navigateur (LocalStorage) et jamais envoyés vers un serveur.',
+          termsBody3: '3. [Gratuit & Publicité] Cet outil est gratuit et affiche des annonces Google AdSense.',
+          btnClose: 'Fermer',
+          msgSampleLoaded: 'Valeurs d’exemple chargées',
+          msgPlanSaved: 'Plan enregistré dans le comparateur',
+          msgPlanLoaded: 'Plan chargé dans le simulateur',
+          msgCopied: 'Copié dans le presse-papiers',
+          msgShareUrlCopied: 'Lien de partage copiado',
+          msgShareText: 'Calculez gratuitement le ROI réel solaire et batterie, incluant O&M, dégradation et remplacement d’onduleur !',
+          msgLogSaved: 'Relevé enregistré',
+          msgJsonImported: 'Données restaurées depuis JSON',
+          msgCsvExported: 'Fichier CSV exporté',
+          msgInvalidInput: 'Veuillez saisir des nombres valides'
+        },
+        de: {
+          appTitle: 'Solar & Speicher: Echte Rendite & Wartungs-Log v2',
+          btnPresent: 'Präsentationsmodus',
+          btnPresentExit: 'Präsentation beenden',
+          btnShare: 'Teilen',
+          tabSim: 'ROI-Rechner & Grafik',
+          tabCompare: 'Vergleich & Export',
+          tabLog: 'Betriebs-Log',
+          secBasicTitle: 'Grundeinstellungen (Schnellberechnung)',
+          btnSample: 'Beispielwerte laden',
+          lblPlanName: 'Projekt- / Planname',
+          lblCurrency: 'Währungssymbol',
+          lblInitialCost: 'Gesamte Anschaffungskosten',
+          hintInitialCost: 'z.B. 22000 (oder 2200000)',
+          lblSubsidy: 'Förderung / Steuergutschrift',
+          lblSubsidyYear1: 'Im 1. Jahr als nachgelagerte Erstattung ansetzen',
+          hintSubsidy: 'Summe staatlicher/regionaler Zuschüsse',
+          lblCapacity: 'Anlagenleistung (kWp)',
+          lblAnnualGen: 'Jahresertrag Jahr 1 (kWh)',
+          hintAnnualGen: 'Richtwert: ca. 950–1.150 kWh pro kWp',
+          lblFit1: 'Einspeisevergütung (Initial)',
+          hintFit1: 'Vergütung pro eingespeister kWh',
+          lblGridPrice: 'Strombezugspreis (Ersparnis)',
+          hintGridPrice: 'Ersparnis pro selbst verbrauchter kWh',
+          lblSelfRate1: 'Eigenverbrauchsquote (Initial %)',
+          lblSimYears: 'Berechnungszeitraum (1–35 Jahre)',
+          unitYear: 'Jahre',
+          secAdvTitle: 'Erweitert (Degradation, Wartung, Kredit, Tarifwechsel, Ersatz)',
+          subOmDeg: 'Betriebskosten (O&M), Degradation & Strompreissteigerung',
+          lblAnnualOm: 'Jährliche Wartung & Versicherung (O&M)',
+          lblDegradation: 'Jährliche Modul-Degradation (%)',
+          hintDegradation: 'Üblicher Richtwert: 0,5 %/Jahr',
+          lblInflation: 'Jährliche Strompreissteigerung (%)',
+          lblTaxAdj: 'Steuervorteil / Notstrom-Wert Anpassung',
+          hintTaxAdj: 'Abschreibung, Steuern oder Notstrom (+/-)',
+          subPostFit: '2-Stufen-Tarif (Nach Förderende)',
+          lblSwitchYear: 'Tarifwechsel nach Jahr (z.B. Jahr 10)',
+          lblFit2: 'Einspeisevergütung nach Wechsel',
+          lblSelfRate2: 'Eigenverbrauch nach Wechsel (%)',
+          subLoan: 'Solarkredit (Optional)',
+          lblLoanAmount: 'Kreditsumme',
+          lblLoanRate: 'Sollzinssatz p.a. (%)',
+          lblLoanYears: 'Kreditlaufzeit (Jahre)',
+          subEquip: 'Komponententausch (Wechselrichter, Speicher)',
+          btnAddEquip: '+ Austausch hinzufügen',
+          hintEquipUrl: '*Nur der 1. Austauschposten wird in der geteilten URL gespeichert.',
+          phEquipName: 'Gerät (z.B. Wechselrichter)',
+          phEquipYear: 'Jahr',
+          phEquipCost: 'Kosten',
+          secResultTitle: 'Ergebnisse: Echte Rendite & Amortisation',
+          kpiGrossRoi: 'Bruttorendite (Jahr 1)',
+          kpiGrossSub: 'Vor Wartung & Degradation',
+          kpiNetRoi: 'Netto-Realrendite (Ø p.a.)',
+          kpiNetSub: 'Inkl. O&M, Degradation & Ersatz',
+          kpiPayback: 'Amortisationszeit',
+          kpiTotalProfit: 'Kumulierter Reingewinn',
+          netCostPrefix: 'Auszahlung Jahr 0: ',
+          unrecoveredText: 'Im Zeitraum nicht amortisiert',
+          chartTitle: 'Kumulierter Cashflow (Break-Even & Ersatzinvestitionen)',
+          legCumCf: 'Kumulierter Netto-Cashflow',
+          legEquip: 'Komponententausch',
+          legZero: 'Gewinnschwelle (0)',
+          btnSavePlan: 'Plan zum Vergleich speichern',
+          btnCopySummary: 'Bericht kopieren',
+          btnPrintReport: 'A4 drucken / PDF',
+          secAnnualTitle: 'Jahresübersicht (Standard: Jahre 1–5 + 10/15/20; Druck: alle Jahre)',
+          thYear: 'Jahr',
+          thAnnGen: 'Ertrag (kWh)',
+          thAnnRev: 'Erlös+Ersp.',
+          thAnnCost: 'O&M/Kredit/Ersatz',
+          thAnnNet: 'Netto/Jahr',
+          thAnnCum: 'Kum. CF',
+          hintAnnualPrint: '*Beim Klick auf „A4 drucken / PDF“ werden alle Jahre vollständig angezeigt.',
+          disclaimerShort: '*Alle Ergebnisse sind unverbindliche Schätzungen auf Basis Ihrer Eingaben und garantieren keine künftigen Erträge oder Renditen. Investitionsentscheidungen erfolgen auf eigenes Risiko.',
+          artH2_1: 'Warum eine echte Solar- & Speicher-Renditerechnung wichtig ist',
+          artP1: 'Standardangebote ignorieren oft Degradation, O&M-Kosten und Wechselrichtertausch. Dieses kostenlose Tool berechnet die reale Netto-Rendite direkt im Browser.',
+          artH2_2: 'Eigenverbrauch vs. Einspeisevergütung',
+          artP2: 'Mit 2-Stufen-Tarifen sehen Sie genau, wie Eigenverbrauch und Speicher den Cashflow bei steigenden Strompreisen verbessern.',
+          artH2_3: 'Nachgelagerte Förderung & Angebotsvergleich',
+          artLi1: 'Förderung Jahr 1: Option aktivieren, wenn Zuschüsse erst im Folgejahr fließen.',
+          artLi2: 'Angebotsvergleich: Mehrere Angebote speichern und objektiv vergleichen.',
+          artLi3: 'Notstrom-Wert: Steuervorteile oder Ausfallsicherheit flexibel ergänzen.',
+          artH2_faq: 'Häufige Fragen (FAQ)',
+          faqQ1: 'Q. Wie wird der Wechselrichtertausch berücksichtigt?',
+          faqA1: 'A. Tragen Sie Jahr und Kosten unter Komponententausch ein.',
+          faqQ2: 'Q. Werden Daten an Server gesendet?',
+          faqA2: 'A. Nein, alle Daten bleiben lokal im Browser (LocalStorage) inkl. JSON-Backup.',
+          faqQ3: 'Q. Wie teile ich die Berechnung?',
+          faqA3: 'A. Nutzen Sie Teilen oder A4 drucken / PDF.',
+          secCompareTitle: 'Gespeicherte Pläne im Vergleich',
+          btnExportCsv: 'CSV exportieren',
+          thPlan: 'Planname',
+          thNetCost: 'Netto-Invest.',
+          thGrossRoi: 'Brutto-ROI',
+          thNetRoi: 'Netto-ROI',
+          thIrr: 'IRR ca.',
+          thPayback: 'Amortisation',
+          thProfit: 'Reingewinn',
+          thAction: 'Aktion',
+          btnLoadPlan: 'Laden',
+          btnDel: 'Löschen',
+          msgNoPlans: 'Noch keine Pläne gespeichert. Speichern Sie einen Plan im Tab „ROI-Rechner“.',
+          secBackupTitle: 'Vollständiges Backup & Wiederherstellung (JSON)',
+          descBackup: 'Exportieren oder importieren Sie alle Pläne und Logs lokal als JSON-Datei (keine Serverübertragung).',
+          btnExportJson: 'JSON-Backup speichern',
+          btnImportJson: 'Aus JSON wiederherstellen',
+          secLogProgress: 'Amortisationsfortschritt (Soll vs. Ist)',
+          lblRecoveredTotal: 'Kumulierter Netto-Rückfluss (Ist)',
+          lblRecoveryRate: 'Amortisationsgrad (%)',
+          targetPrefix: 'Netto-Investitionsziel: ',
+          planPacePrefix: 'Ist- vs. Soll-Fortschritt: ',
+          secLogForm: 'Monats- / Jahresertrag erfassen',
+          lblLogPeriod: 'Jahr-Monat',
+          lblLogGen: 'Tatsächliche Erzeugung (kWh)',
+          lblLogIncome: 'Einspeisevergütung + Stromersparnis',
+          lblLogCost: 'Wartungs- / Reparaturkosten',
+          btnAddLog: 'Eintrag speichern',
+          secLogHistory: 'Erfasste Betriebsdaten',
+          thPeriod: 'Zeitraum',
+          thGen: 'Ertrag (kWh)',
+          thIncome: 'Erlös/Ersparnis',
+          thCost: 'O&M-Kosten',
+          thNet: 'Netto-Rückfluss',
+          about_link: 'Über uns & Betreiber',
+          privacy_link: 'Datenschutzerklärung',
+          linkTerms: 'Nutzungsbedingungen & Haftungsausschluss',
+          footerDisclaimer: '[Haftungsausschluss] Alle Berechnungen sind Richtwerte ohne Gewähr für künftige Erträge oder Amortisationszeiten. Der Betreiber haftet nicht für Schäden aus der Nutzung dieses Tools.',
+          termsModalTitle: 'Nutzungsbedingungen, Haftung & Datenschutz',
+          termsBody1: '1. [Keine Gewähr] Die Ergebnisse dienen nur zur Orientierung. Der Betreiber übernimmt keine Haftung für Richtigkeit oder Eignung.',
+          termsBody2: '2. [Lokale Speicherung] Alle Pläne und Logs werden ausschließlich lokal in Ihrem Browser (LocalStorage) gespeichert und niemals an Server übertragen.',
+          termsBody3: '3. [Kostenlos & Werbefinanziert] Dieses Tool ist kostenlos und zeigt Google AdSense-Anzeigen.',
+          btnClose: 'Schließen',
+          msgSampleLoaded: 'Beispielwerte geladen',
+          msgPlanSaved: 'Plan im Vergleich gespeichert',
+          msgPlanLoaded: 'Plan in Rechner geladen',
+          msgCopied: 'In Zwischenablage kopiert',
+          msgShareUrlCopied: 'Geteilter Link kopiert',
+          msgShareText: 'Berechnen Sie kostenlos die echte Solar- & Speicher-Rendite inkl. Wartung, Degradation und Wechselrichtertausch!',
+          msgLogSaved: 'Betriebseintrag gespeichert',
+          msgJsonImported: 'Daten aus JSON-Backup wiederhergestellt',
+          msgCsvExported: 'CSV-Datei exportiert',
+          msgInvalidInput: 'Bitte gültige Zahlen eingeben'
+        }
+      };
+const defaultState = {
+        planName: 'Plan A',
+        currencySymbol: '¥',
+        initialCost: 2200000,
+        subsidy: 400000,
+        subsidyYear1: false,
+        capacityKw: 5.5,
+        annualGen: 6000,
+        fitPrice1: 16,
+        gridPrice: 32,
+        selfRate1: 35,
+        simYears: 20,
+        annualOm: 15000,
+        degradationRate: 0.5,
+        elecInflation: 2.0,
+        annualTaxAdj: 0,
+        switchYear: 10,
+        fitPrice2: 8,
+        selfRate2: 50,
+        loanAmount: 0,
+        loanRate: 2.0,
+        loanYears: 15,
+        equipments: [
+          { name: 'Power Conditioner / Inverter', year: 15, cost: 250000 }
+        ]
+      };
+
+      let appState = loadJson(STORAGE_KEYS.STATE, defaultState);
+      let savedPlans = loadJson(STORAGE_KEYS.PLANS, []);
+      let recoveryLogs = loadJson(STORAGE_KEYS.LOGS, []);
+      let currentLangSetting = localStorage.getItem(STORAGE_KEYS.LANG) || 'auto';
+      let currentLang = 'ja';
+      let lastSimResult = null;
+      let isPresentMode = false;
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return JSON.parse(JSON.stringify(fallback));
+          if (Array.isArray(fallback)) {
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? parsed : [];
+          }
+          return Object.assign(JSON.parse(JSON.stringify(fallback)), JSON.parse(raw));
+        } catch (e) {
+          return JSON.parse(JSON.stringify(fallback));
+        }
+      }
+
+      function saveJson(key, val) {
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {}
+      }
+
+      function normalizeLangCode(code) {
+        if (!code) return null;
+        const c = String(code).toLowerCase();
+        if (c === 'ja') return 'ja';
+        if (c === 'en') return 'en';
+        if (c === 'zh' || c === 'zh-cn' || c.startsWith('zh-')) return 'zh';
+        if (c === 'ko') return 'ko';
+        if (c === 'es') return 'es';
+        if (c === 'pt') return 'pt';
+        if (c === 'fr') return 'fr';
+        if (c === 'de') return 'de';
+        return null;
+      }
+
+      function resolveBrowserLang() {
+        const nav = (navigator.language || 'en').toLowerCase();
+        return normalizeLangCode(nav) || 'en';
+      }
+
+      function t(key) {
+        const dict = translations[currentLang] || translations.en;
+        return dict[key] !== undefined ? dict[key] : (translations.en[key] || key);
+      }
+
+      function updateLanguage() {
+        currentLang = currentLangSetting === 'auto' ? resolveBrowserLang() : (normalizeLangCode(currentLangSetting) || 'en');
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = 'ltr';
+
+        const mainSel = document.getElementById('langSelect');
+        if (mainSel) mainSel.value = currentLangSetting === 'auto' ? 'auto' : currentLang;
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (k === 'btnPresent') {
+            el.textContent = isPresentMode ? t('btnPresentExit') : t('btnPresent');
+          } else {
+            el.textContent = t(k);
+          }
+        });
+
+        renderEquipList();
+        recalculate();
+        renderCompareTable();
+        renderLogs();
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+      }
+
+      function num(val, def = 0) {
+        const n = Number(val);
+        return Number.isFinite(n) ? n : def;
+      }
+
+      function fmtMoney(val, sym) {
+        const s = sym !== undefined ? sym : (appState.currencySymbol || '');
+        const rounded = Math.round(val);
+        return s + rounded.toLocaleString();
+      }
+
+      function computeIrr(cashflows) {
+        let hasPos = false, hasNeg = false;
+        for (let i = 0; i < cashflows.length; i++) {
+          if (cashflows[i] > 0) hasPos = true;
+          if (cashflows[i] < 0) hasNeg = true;
+        }
+        if (!hasPos || !hasNeg) return null;
+
+        let low = -0.5, high = 2.0;
+        const npv = (r) => {
+          let sum = 0;
+          for (let i = 0; i < cashflows.length; i++) {
+            sum += cashflows[i] / Math.pow(1 + r, i);
+          }
+          return sum;
+        };
+        let fLow = npv(low);
+        let fHigh = npv(high);
+        if (fLow * fHigh > 0) return null;
+
+        for (let iter = 0; iter < 60; iter++) {
+          const mid = (low + high) / 2;
+          const fMid = npv(mid);
+          if (Math.abs(fMid) < 1e-4) return mid * 100;
+          if (fLow * fMid < 0) {
+            high = mid;
+            fHigh = fMid;
+          } else {
+            low = mid;
+            fLow = fMid;
+          }
+        }
+        return ((low + high) / 2) * 100;
+      }
+
+      function simulate(st) {
+        const initCost = Math.max(0, num(st.initialCost));
+        const subsidy = Math.max(0, num(st.subsidy));
+        const isYr1Sub = Boolean(st.subsidyYear1);
+        const netInitCost = isYr1Sub ? initCost : Math.max(0, initCost - subsidy);
+        const roiBaseCost = Math.max(0, initCost - subsidy);
+
+        const gen0 = Math.max(0, num(st.annualGen));
+        const fit1 = Math.max(0, num(st.fitPrice1));
+        const fit2 = Math.max(0, num(st.fitPrice2));
+        const grid0 = Math.max(0, num(st.gridPrice));
+        const self1 = Math.min(100, Math.max(0, num(st.selfRate1))) / 100;
+        const self2 = Math.min(100, Math.max(0, num(st.selfRate2))) / 100;
+        const years = Math.min(35, Math.max(1, Math.round(num(st.simYears, 20))));
+        const switchYr = Math.max(1, Math.round(num(st.switchYear, 10)));
+        const om = Math.max(0, num(st.annualOm));
+        const deg = Math.min(10, Math.max(0, num(st.degradationRate))) / 100;
+        const inf = Math.min(20, Math.max(-10, num(st.elecInflation))) / 100;
+        const taxAdj = num(st.annualTaxAdj);
+
+        const loanPrincipal = Math.min(netInitCost, Math.max(0, num(st.loanAmount)));
+        const loanRate = Math.min(25, Math.max(0, num(st.loanRate))) / 100;
+        const loanYrs = Math.max(0, Math.round(num(st.loanYears)));
+        let annualLoanPay = 0;
+        if (loanPrincipal > 0 && loanYrs > 0) {
+          if (loanRate === 0) {
+            annualLoanPay = loanPrincipal / loanYrs;
+          } else {
+            const pow = Math.pow(1 + loanRate, loanYrs);
+            annualLoanPay = (loanPrincipal * loanRate * pow) / (pow - 1);
+          }
+        }
+
+        const yr1GrossRev = gen0 * (self1 * grid0 + (1 - self1) * fit1);
+        const grossRoi = roiBaseCost > 0 ? (yr1GrossRev / roiBaseCost) * 100 : 0;
+
+        const equityOutlay = Math.max(0, netInitCost - loanPrincipal);
+        const cashflows = [-equityOutlay];
+        const series = [{ year: 0, gen: 0, rev: 0, cost: equityOutlay, cum: -equityOutlay, annualNet: -equityOutlay, equipCost: 0 }];
+
+        let cum = -equityOutlay;
+        let totalNetIncomeAfterYr0 = 0;
+        let paybackYear = null;
+
+        for (let y = 1; y <= years; y++) {
+          const genY = gen0 * Math.pow(1 - deg, y - 1);
+          const gridY = grid0 * Math.pow(1 + inf, y - 1);
+          const isStage2 = y > switchYr;
+          const fitY = isStage2 ? fit2 : fit1;
+          const selfY = isStage2 ? self2 : self1;
+
+          const revY = genY * (selfY * gridY + (1 - selfY) * fitY);
+          const subBonusY = (isYr1Sub && y === 1) ? subsidy : 0;
+          const loanPayY = (loanPrincipal > 0 && y <= loanYrs) ? annualLoanPay : 0;
+
+          let equipCostY = 0;
+          if (Array.isArray(st.equipments)) {
+            st.equipments.forEach(eq => {
+              if (Math.round(num(eq.year)) === y) {
+                equipCostY += Math.max(0, num(eq.cost));
+              }
+            });
+          }
+
+          const totalRevY = revY + subBonusY;
+          const totalCostY = om + loanPayY + equipCostY;
+          const netY = totalRevY - totalCostY + taxAdj;
+          const prevCum = cum;
+          cum += netY;
+          totalNetIncomeAfterYr0 += netY;
+
+          if (paybackYear === null && prevCum < 0 && cum >= 0) {
+            const frac = netY > 0 ? Math.abs(prevCum) / netY : 0;
+            paybackYear = (y - 1) + frac;
+          }
+
+          cashflows.push(netY);
+          series.push({
+            year: y,
+            gen: genY,
+            rev: totalRevY,
+            cost: totalCostY,
+            cum,
+            annualNet: netY,
+            equipCost: equipCostY
+          });
+        }
+
+        if (equityOutlay === 0 && cum >= 0 && paybackYear === null) {
+          paybackYear = 0;
+        }
+
+        const avgAnnualNet = totalNetIncomeAfterYr0 / years;
+        const netRoi = roiBaseCost > 0 ? (avgAnnualNet / roiBaseCost) * 100 : 0;
+        const irr = computeIrr(cashflows);
+
+        return {
+          netInitCost,
+          roiBaseCost,
+          grossRoi,
+          netRoi,
+          irr,
+          paybackYear,
+          totalProfit: cum,
+          avgAnnualNet,
+          series
+        };
+      }
+
+      function renderChart(series) {
+        const svg = document.getElementById('cfChart');
+        if (!svg) return;
+        const W = 600, H = 240;
+        const padL = 62, padR = 18, padT = 18, padB = 30;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        let minVal = 0, maxVal = 0;
+        series.forEach(pt => {
+          if (pt.cum < minVal) minVal = pt.cum;
+          if (pt.cum > maxVal) maxVal = pt.cum;
+        });
+        if (maxVal === minVal) { maxVal += 1000; minVal -= 1000; }
+        const span = maxVal - minVal;
+        minVal -= span * 0.08;
+        maxVal += span * 0.08;
+
+        const maxYear = Math.max(1, series.length - 1);
+        const xOf = (yr) => padL + (yr / maxYear) * plotW;
+        const yOf = (val) => padT + ((maxVal - val) / (maxVal - minVal)) * plotH;
+
+        const zeroY = yOf(0);
+        let pathD = '';
+        series.forEach((pt, idx) => {
+          const x = xOf(pt.year).toFixed(1);
+          const y = yOf(pt.cum).toFixed(1);
+          pathD += (idx === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+        });
+
+        let areaD = pathD + ` L ${xOf(maxYear).toFixed(1)} ${zeroY.toFixed(1)} L ${xOf(0).toFixed(1)} ${zeroY.toFixed(1)} Z`;
+
+        let markersHtml = '';
+        series.forEach(pt => {
+          if (pt.equipCost > 0) {
+            const cx = xOf(pt.year).toFixed(1);
+            const cy = yOf(pt.cum).toFixed(1);
+            markersHtml += `<circle cx="${cx}" cy="${cy}" r="5" fill="#dc2626" stroke="#ffffff" stroke-width="1.5" />`;
+          }
+        });
+
+        let xLabels = '';
+        const step = maxYear <= 10 ? 2 : 5;
+        for (let yr = 0; yr <= maxYear; yr += step) {
+          const x = xOf(yr).toFixed(1);
+          xLabels += `<text x="${x}" y="${H - 8}" font-size="10" fill="#64748b" text-anchor="middle">${yr}</text>`;
+        }
+
+        const fmtAxis = (v) => {
+          const abs = Math.abs(v);
+          if (abs >= 1000000) return (v / 1000000).toFixed(1) + 'M';
+          if (abs >= 1000) return Math.round(v / 1000) + 'k';
+          return Math.round(v);
+        };
+
+        svg.innerHTML = `
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="#f8fafc" />
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1" />
+          <line x1="${padL}" y1="${zeroY.toFixed(1)}" x2="${padL + plotW}" y2="${zeroY.toFixed(1)}" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3" />
+          <text x="${padL - 6}" y="${padT + 10}" font-size="10" fill="#64748b" text-anchor="end">${fmtAxis(maxVal)}</text>
+          <text x="${padL - 6}" y="${zeroY.toFixed(1)}" font-size="10" fill="#475569" text-anchor="end" dominant-baseline="middle">0</text>
+          <text x="${padL - 6}" y="${padT + plotH}" font-size="10" fill="#64748b" text-anchor="end">${fmtAxis(minVal)}</text>
+          ${xLabels}
+          <path d="${areaD}" fill="rgba(15, 118, 110, 0.12)" />
+          <path d="${pathD}" fill="none" stroke="#0f766e" stroke-width="2.6" stroke-linejoin="round" />
+          ${markersHtml}
+        `;
+      }
+
+      function renderAnnualTable(series) {
+        const tbody = document.getElementById('annualTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+        series.forEach(pt => {
+          if (pt.year === 0) return;
+          const isKeyYear = pt.year <= 5 || pt.year === 10 || pt.year === 15 || pt.year === 20;
+          const tr = document.createElement('tr');
+          const classes = [];
+          if (!isKeyYear) classes.push('annual-row-extra');
+          if (pt.equipCost > 0) classes.push('annual-row-equip');
+          if (classes.length) tr.className = classes.join(' ');
+
+          tr.innerHTML = `
+            <td>${pt.year}</td>
+            <td>${Math.round(pt.gen).toLocaleString()}</td>
+            <td>${fmtMoney(pt.rev)}</td>
+            <td>${fmtMoney(pt.cost)}</td>
+            <td style="color:${pt.annualNet >= 0 ? '#15803d' : '#dc2626'};font-weight:700;">${fmtMoney(pt.annualNet)}</td>
+            <td style="color:${pt.cum >= 0 ? '#0f766e' : '#475569'};font-weight:700;">${fmtMoney(pt.cum)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function recalculate() {
+        const res = simulate(appState);
+        lastSimResult = res;
+
+        document.getElementById('resGrossRoi').textContent = res.grossRoi.toFixed(2) + '%';
+        document.getElementById('resNetRoi').textContent = res.netRoi.toFixed(2) + '%';
+        document.getElementById('resPayback').textContent =
+          res.paybackYear !== null ? `${res.paybackYear.toFixed(1)} ${t('unitYear')}` : t('unrecoveredText');
+        document.getElementById('resIrrText').textContent =
+          res.irr !== null ? `IRR: ${res.irr.toFixed(2)}%` : 'IRR: N/A';
+        document.getElementById('resTotalProfit').textContent = fmtMoney(res.totalProfit);
+        document.getElementById('resNetCostSub').textContent = t('netCostPrefix') + fmtMoney(res.netInitCost);
+
+        renderChart(res.series);
+        renderAnnualTable(res.series);
+        renderLogs();
+      }
+
+      function syncInputsFromState() {
+        const ids = [
+          'planName', 'currencySymbol', 'initialCost', 'subsidy', 'capacityKw', 'annualGen',
+          'fitPrice1', 'gridPrice', 'selfRate1', 'simYears', 'annualOm', 'degradationRate',
+          'elecInflation', 'annualTaxAdj', 'switchYear', 'fitPrice2', 'selfRate2',
+          'loanAmount', 'loanRate', 'loanYears'
+        ];
+        ids.forEach(id => {
+          const el = document.getElementById(id);
+          if (el && appState[id] !== undefined) el.value = appState[id];
+        });
+        const sy1 = document.getElementById('subsidyYear1');
+        if (sy1) sy1.checked = Boolean(appState.subsidyYear1);
+        document.getElementById('selfRate1Range').value = appState.selfRate1;
+        document.getElementById('simYearsRange').value = appState.simYears;
+        renderEquipList();
+      }
+
+      function renderEquipList() {
+        const wrap = document.getElementById('equipList');
+        wrap.innerHTML = '';
+        (appState.equipments || []).forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'equip-row';
+          row.innerHTML = `
+            <input type="text" value="${escapeHtml(item.name || '')}" placeholder="${escapeHtml(t('phEquipName'))}" data-eq-idx="${idx}" data-eq-field="name" />
+            <input type="number" inputmode="numeric" min="1" max="35" value="${num(item.year, 15)}" placeholder="${escapeHtml(t('phEquipYear'))}" data-eq-idx="${idx}" data-eq-field="year" />
+            <input type="number" inputmode="decimal" min="0" value="${num(item.cost, 0)}" placeholder="${escapeHtml(t('phEquipCost'))}" data-eq-idx="${idx}" data-eq-field="cost" />
+            <button type="button" class="btn btn-danger btn-sm" data-eq-del="${idx}">✕</button>
+          `;
+          wrap.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function buildShareUrl() {
+        const base = window.location.origin + window.location.pathname;
+        const p = new URLSearchParams();
+        p.set('lang', currentLang);
+        p.set('ic', Math.round(num(appState.initialCost)));
+        p.set('sb', Math.round(num(appState.subsidy)));
+        p.set('sy1', appState.subsidyYear1 ? '1' : '0');
+        p.set('ag', Math.round(num(appState.annualGen)));
+        p.set('fp', num(appState.fitPrice1));
+        p.set('gp', num(appState.gridPrice));
+        p.set('sr', num(appState.selfRate1));
+        p.set('yr', Math.round(num(appState.simYears, 20)));
+        if (Array.isArray(appState.equipments) && appState.equipments.length > 0) {
+          const first = appState.equipments[0];
+          if (num(first.cost) > 0) {
+            p.set('ry', Math.round(num(first.year, 15)));
+            p.set('rc', Math.round(num(first.cost)));
+          }
+        }
+        return `${base}?${p.toString()}`;
+      }
+
+      function applyUrlParams() {
+        try {
+          const p = new URLSearchParams(window.location.search);
+          const urlLang = normalizeLangCode(p.get('lang'));
+          if (urlLang) {
+            currentLangSetting = urlLang;
+            localStorage.setItem(STORAGE_KEYS.LANG, urlLang);
+          }
+          if (p.has('ic')) appState.initialCost = Math.max(0, num(p.get('ic'), appState.initialCost));
+          if (p.has('sb')) appState.subsidy = Math.max(0, num(p.get('sb'), appState.subsidy));
+          if (p.has('sy1')) appState.subsidyYear1 = p.get('sy1') === '1';
+          if (p.has('ag')) appState.annualGen = Math.max(0, num(p.get('ag'), appState.annualGen));
+          if (p.has('fp')) appState.fitPrice1 = Math.max(0, num(p.get('fp'), appState.fitPrice1));
+          if (p.has('gp')) appState.gridPrice = Math.max(0, num(p.get('gp'), appState.gridPrice));
+          if (p.has('sr')) appState.selfRate1 = Math.min(100, Math.max(0, num(p.get('sr'), appState.selfRate1)));
+          if (p.has('yr')) appState.simYears = Math.min(35, Math.max(1, Math.round(num(p.get('yr'), appState.simYears))));
+          if (p.has('ry') && p.has('rc')) {
+            appState.equipments = [{
+              name: appState.equipments[0]?.name || 'Inverter',
+              year: Math.min(35, Math.max(1, Math.round(num(p.get('ry'), 15)))),
+              cost: Math.max(0, num(p.get('rc'), 0))
+            }];
+          }
+        } catch (e) {}
+      }
+
+      function renderCompareTable() {
+        const tbody = document.getElementById('compareBody');
+        const emptyMsg = document.getElementById('compareEmpty');
+        tbody.innerHTML = '';
+        if (!Array.isArray(savedPlans) || savedPlans.length === 0) {
+          emptyMsg.style.display = 'block';
+          return;
+        }
+        emptyMsg.style.display = 'none';
+
+        savedPlans.forEach((p, idx) => {
+          const r = simulate(p.state);
+          const tr = document.createElement('tr');
+          const pbStr = r.paybackYear !== null ? `${r.paybackYear.toFixed(1)}${t('unitYear')}` : t('unrecoveredText');
+          const irrStr = r.irr !== null ? `${r.irr.toFixed(1)}%` : 'N/A';
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(p.state.planName || 'Plan')}</strong></td>
+            <td>${fmtMoney(r.netInitCost, p.state.currencySymbol)}</td>
+            <td>${r.grossRoi.toFixed(2)}%</td>
+            <td><strong style="color:#0f766e;">${r.netRoi.toFixed(2)}%</strong></td>
+            <td>${irrStr}</td>
+            <td>${pbStr}</td>
+            <td>${fmtMoney(r.totalProfit, p.state.currencySymbol)}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" data-plan-load="${idx}">${escapeHtml(t('btnLoadPlan'))}</button>
+              <button type="button" class="btn btn-danger btn-sm" data-plan-del="${idx}">${escapeHtml(t('btnDel'))}</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderLogs() {
+        const tbody = document.getElementById('logBody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        let totalRecovered = 0;
+        const sorted = [...(recoveryLogs || [])].sort((a, b) => (b.period || '').localeCompare(a.period || ''));
+        sorted.forEach(item => {
+          const net = num(item.income) - num(item.cost);
+          totalRecovered += net;
+        });
+
+        sorted.forEach(item => {
+          const origIdx = recoveryLogs.indexOf(item);
+          const net = num(item.income) - num(item.cost);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${escapeHtml(item.period || '-')}</td>
+            <td>${num(item.gen).toLocaleString()}</td>
+            <td>${fmtMoney(num(item.income))}</td>
+            <td>${fmtMoney(num(item.cost))}</td>
+            <td><strong style="color:${net >= 0 ? '#15803d' : '#dc2626'};">${fmtMoney(net)}</strong></td>
+            <td><button type="button" class="btn btn-danger btn-sm" data-log-del="${origIdx}">${escapeHtml(t('btnDel'))}</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const targetOutlay = lastSimResult ? lastSimResult.roiBaseCost : Math.max(0, num(appState.initialCost) - num(appState.subsidy));
+        const pct = targetOutlay > 0 ? Math.min(100, Math.max(0, (totalRecovered / targetOutlay) * 100)) : 0;
+
+        document.getElementById('logRecoveredAmt').textContent = fmtMoney(totalRecovered);
+        document.getElementById('logTargetAmtText').textContent = t('targetPrefix') + fmtMoney(targetOutlay);
+        document.getElementById('logRecoveryPct').textContent = pct.toFixed(1) + '%';
+        document.getElementById('logProgressBar').style.width = pct.toFixed(1) + '%';
+
+        const monthsCount = sorted.length;
+        const expectedMonthly = lastSimResult ? (lastSimResult.avgAnnualNet / 12) : 0;
+        const expectedTotal = expectedMonthly * monthsCount;
+        const pacePct = expectedTotal > 0 ? ((totalRecovered / expectedTotal) * 100).toFixed(1) + '%' : '-';
+        document.getElementById('logPlanRatioText').textContent = t('planPacePrefix') + pacePct;
+      }
+
+      function bindEvents() {
+        document.getElementById('langSelect').addEventListener('change', (e) => {
+          currentLangSetting = e.target.value;
+          localStorage.setItem(STORAGE_KEYS.LANG, currentLangSetting);
+          updateLanguage();
+        });
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            const target = btn.getAttribute('data-tab');
+            document.getElementById('panel-' + target).classList.add('active');
+            if (target === 'compare') renderCompareTable();
+            if (target === 'log') renderLogs();
+          });
+        });
+
+        const btnPresent = document.getElementById('btnPresentMode');
+        btnPresent.addEventListener('click', () => {
+          isPresentMode = !isPresentMode;
+          document.body.classList.toggle('present-mode', isPresentMode);
+          btnPresent.classList.toggle('active', isPresentMode);
+          btnPresent.textContent = isPresentMode ? t('btnPresentExit') : t('btnPresent');
+        });
+
+        document.getElementById('btnLoadSample').addEventListener('click', () => {
+          const isJa = currentLang === 'ja';
+          const isEuro = currentLang === 'fr' || currentLang === 'de' || currentLang === 'es';
+          appState = Object.assign({}, defaultState, isJa ? {
+            planName: '住宅太陽光5.5kW+蓄電池セット',
+            currencySymbol: '¥',
+            initialCost: 2200000,
+            subsidy: 400000,
+            subsidyYear1: false,
+            capacityKw: 5.5,
+            annualGen: 6000,
+            fitPrice1: 16,
+            gridPrice: 32,
+            selfRate1: 50,
+            simYears: 20,
+            annualOm: 15000,
+            degradationRate: 0.5,
+            elecInflation: 2.0,
+            switchYear: 10,
+            fitPrice2: 8,
+            selfRate2: 65,
+            equipments: [{ name: 'パワコン交換', year: 15, cost: 300000 }]
+          } : {
+            planName: 'Home Solar 7kW + Battery',
+            currencySymbol: isEuro ? '€' : '$',
+            initialCost: 22000,
+            subsidy: 6600,
+            subsidyYear1: true,
+            capacityKw: 7.0,
+            annualGen: 9100,
+            fitPrice1: 0.08,
+            gridPrice: 0.32,
+            selfRate1: 60,
+            simYears: 25,
+            annualOm: 180,
+            degradationRate: 0.5,
+            elecInflation: 2.5,
+            switchYear: 10,
+            fitPrice2: 0.05,
+            selfRate2: 70,
+            equipments: [{ name: 'Hybrid Inverter Swap', year: 15, cost: 2200 }]
+          });
+          saveJson(STORAGE_KEYS.STATE, appState);
+          syncInputsFromState();
+          recalculate();
+          showToast(t('msgSampleLoaded'));
+        });
+
+        const numericKeys = [
+          'initialCost', 'subsidy', 'capacityKw', 'annualGen', 'fitPrice1', 'gridPrice',
+          'selfRate1', 'simYears', 'annualOm', 'degradationRate', 'elecInflation', 'annualTaxAdj',
+          'switchYear', 'fitPrice2', 'selfRate2', 'loanAmount', 'loanRate', 'loanYears'
+        ];
+        numericKeys.forEach(k => {
+          const el = document.getElementById(k);
+          el.addEventListener('input', () => {
+            appState[k] = num(el.value, 0);
+            if (k === 'selfRate1') document.getElementById('selfRate1Range').value = appState[k];
+            if (k === 'simYears') document.getElementById('simYearsRange').value = appState[k];
+            saveJson(STORAGE_KEYS.STATE, appState);
+            recalculate();
+          });
+        });
+
+        document.getElementById('subsidyYear1').addEventListener('change', (e) => {
+          appState.subsidyYear1 = e.target.checked;
+          saveJson(STORAGE_KEYS.STATE, appState);
+          recalculate();
+        });
+
+        ['planName', 'currencySymbol'].forEach(k => {
+          const el = document.getElementById(k);
+          el.addEventListener('input', () => {
+            appState[k] = el.value;
+            saveJson(STORAGE_KEYS.STATE, appState);
+            recalculate();
+          });
+        });
+
+        document.getElementById('selfRate1Range').addEventListener('input', (e) => {
+          appState.selfRate1 = num(e.target.value, 35);
+          document.getElementById('selfRate1').value = appState.selfRate1;
+          saveJson(STORAGE_KEYS.STATE, appState);
+          recalculate();
+        });
+
+        document.getElementById('simYearsRange').addEventListener('input', (e) => {
+          appState.simYears = num(e.target.value, 20);
+          document.getElementById('simYears').value = appState.simYears;
+          saveJson(STORAGE_KEYS.STATE, appState);
+          recalculate();
+        });
+
+        document.getElementById('btnAddEquip').addEventListener('click', () => {
+          if (!Array.isArray(appState.equipments)) appState.equipments = [];
+          appState.equipments.push({ name: '', year: 15, cost: 0 });
+          saveJson(STORAGE_KEYS.STATE, appState);
+          renderEquipList();
+          recalculate();
+        });
+
+        document.getElementById('equipList').addEventListener('input', (e) => {
+          const idx = e.target.getAttribute('data-eq-idx');
+          const field = e.target.getAttribute('data-eq-field');
+          if (idx !== null && field) {
+            const i = Number(idx);
+            appState.equipments[i][field] = field === 'name' ? e.target.value : num(e.target.value, 0);
+            saveJson(STORAGE_KEYS.STATE, appState);
+            recalculate();
+          }
+        });
+
+        document.getElementById('equipList').addEventListener('click', (e) => {
+          const del = e.target.getAttribute('data-eq-del');
+          if (del !== null) {
+            appState.equipments.splice(Number(del), 1);
+            saveJson(STORAGE_KEYS.STATE, appState);
+            renderEquipList();
+            recalculate();
+          }
+        });
+
+        document.getElementById('btnSavePlan').addEventListener('click', () => {
+          if (!Array.isArray(savedPlans)) savedPlans = [];
+          savedPlans.push({ id: Date.now(), state: JSON.parse(JSON.stringify(appState)) });
+          saveJson(STORAGE_KEYS.PLANS, savedPlans);
+          showToast(t('msgPlanSaved'));
+        });
+
+        document.getElementById('btnCopySummary').addEventListener('click', () => {
+          if (!lastSimResult) return;
+          const r = lastSimResult;
+          const pb = r.paybackYear !== null ? `${r.paybackYear.toFixed(1)} ${t('unitYear')}` : t('unrecoveredText');
+          const text = [
+            `[${appState.planName || 'Solar Plan'}]`,
+            `${t('kpiGrossRoi')}: ${r.grossRoi.toFixed(2)}%`,
+            `${t('kpiNetRoi')}: ${r.netRoi.toFixed(2)}%`,
+            `${t('kpiPayback')}: ${pb}`,
+            `IRR: ${r.irr !== null ? r.irr.toFixed(2) + '%' : 'N/A'}`,
+            `${t('kpiTotalProfit')}: ${fmtMoney(r.totalProfit)}`,
+            buildShareUrl()
+          ].join('\n');
+
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast(t('msgCopied')));
+          } else {
+            showToast(t('msgCopied'));
+          }
+        });
+
+        document.getElementById('btnPrintReport').addEventListener('click', () => {
+          window.print();
+        });
+
+        document.getElementById('compareBody').addEventListener('click', (e) => {
+          const loadIdx = e.target.getAttribute('data-plan-load');
+          const delIdx = e.target.getAttribute('data-plan-del');
+          if (loadIdx !== null) {
+            appState = JSON.parse(JSON.stringify(savedPlans[Number(loadIdx)].state));
+            saveJson(STORAGE_KEYS.STATE, appState);
+            syncInputsFromState();
+            recalculate();
+            document.querySelector('.tab-btn[data-tab="sim"]').click();
+            showToast(t('msgPlanLoaded'));
+          } else if (delIdx !== null) {
+            savedPlans.splice(Number(delIdx), 1);
+            saveJson(STORAGE_KEYS.PLANS, savedPlans);
+            renderCompareTable();
+          }
+        });
+
+        document.getElementById('btnExportCsv').addEventListener('click', () => {
+          const rows = [['Plan', 'NetOutlay', 'GrossROI(%)', 'NetROI(%)', 'IRR(%)', 'PaybackYears', 'TotalProfit']];
+          (savedPlans.length ? savedPlans : [{ state: appState }]).forEach(p => {
+            const r = simulate(p.state);
+            rows.push([
+              `"${(p.state.planName || 'Plan').replace(/"/g, '""')}"`,
+              Math.round(r.netInitCost),
+              r.grossRoi.toFixed(2),
+              r.netRoi.toFixed(2),
+              r.irr !== null ? r.irr.toFixed(2) : 'N/A',
+              r.paybackYear !== null ? r.paybackYear.toFixed(1) : 'N/A',
+              Math.round(r.totalProfit)
+            ]);
+          });
+          const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+          downloadBlob(csv, 'solar_roi_comparison_v2.csv', 'text/csv;charset=utf-8;');
+          showToast(t('msgCsvExported'));
+        });
+
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          const payload = {
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            currentState: appState,
+            savedPlans,
+            recoveryLogs
+          };
+          downloadBlob(JSON.stringify(payload, null, 2), 'solar_roi_backup_v2.json', 'application/json');
+        });
+
+        document.getElementById('fileImportJson').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(String(reader.result));
+              if (data.currentState) appState = Object.assign({}, defaultState, data.currentState);
+              if (Array.isArray(data.savedPlans)) savedPlans = data.savedPlans;
+              if (Array.isArray(data.recoveryLogs)) recoveryLogs = data.recoveryLogs;
+              saveJson(STORAGE_KEYS.STATE, appState);
+              saveJson(STORAGE_KEYS.PLANS, savedPlans);
+              saveJson(STORAGE_KEYS.LOGS, recoveryLogs);
+              syncInputsFromState();
+              recalculate();
+              renderCompareTable();
+              renderLogs();
+              showToast(t('msgJsonImported'));
+            } catch (err) {
+              showToast(t('msgInvalidInput'));
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnAddLog').addEventListener('click', () => {
+          const period = document.getElementById('logPeriod').value;
+          const gen = num(document.getElementById('logActualGen').value, NaN);
+          const income = num(document.getElementById('logActualIncome').value, NaN);
+          const cost = num(document.getElementById('logActualCost').value, 0);
+          if (!period || !Number.isFinite(income)) {
+            showToast(t('msgInvalidInput'));
+            return;
+          }
+          if (!Array.isArray(recoveryLogs)) recoveryLogs = [];
+          recoveryLogs.push({
+            period,
+            gen: Number.isFinite(gen) ? gen : 0,
+            income,
+            cost: Number.isFinite(cost) ? cost : 0
+          });
+          saveJson(STORAGE_KEYS.LOGS, recoveryLogs);
+          document.getElementById('logActualGen').value = '';
+          document.getElementById('logActualIncome').value = '';
+          document.getElementById('logActualCost').value = '0';
+          renderLogs();
+          showToast(t('msgLogSaved'));
+        });
+
+        document.getElementById('logBody').addEventListener('click', (e) => {
+          const idx = e.target.getAttribute('data-log-del');
+          if (idx !== null) {
+            recoveryLogs.splice(Number(idx), 1);
+            saveJson(STORAGE_KEYS.LOGS, recoveryLogs);
+            renderLogs();
+          }
+        });
+
+        ['btnShareTop', 'btnShareCompare', 'btnShareFooter'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('click', () => {
+              const url = buildShareUrl();
+              const shareData = {
+                title: t('appTitle'),
+                text: t('msgShareText'),
+                url
+              };
+              if (navigator.share) {
+                navigator.share(shareData).catch(() => {});
+              } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(`${shareData.text}\n${url}`).then(() => {
+                  showToast(t('msgShareUrlCopied'));
+                });
+              }
+            });
+          }
+        });
+
+        document.getElementById('btnOpenTerms').addEventListener('click', () => {
+          document.getElementById('termsModal').classList.add('open');
+        });
+        document.getElementById('btnCloseTerms').addEventListener('click', () => {
+          document.getElementById('termsModal').classList.remove('open');
+        });
+      }
+
+      function downloadBlob(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function init() {
+        applyUrlParams();
+        const now = new Date();
+        const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        const logPeriodEl = document.getElementById('logPeriod');
+        if (logPeriodEl) logPeriodEl.value = ym;
+
+        syncInputsFromState();
+        bindEvents();
+        updateLanguage();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
